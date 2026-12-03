@@ -24,7 +24,7 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.0"
+local VERSION = "2.0.1"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
@@ -33,11 +33,12 @@ local SETTINGS = {
     EspEnabled = true,
     SampleInterval = 0.55,
     UiRefreshInterval = 1.25,
-    UnusualWalkSpeed = 36,
-    UnusualJumpPower = 110,
-    UnusualJumpHeight = 24,
-    FastHorizontalSpeed = 72,
-    LargeDisplacement = 130,
+
+    -- Brookhaven-aware thresholds: skateboards can reach around 50.
+    -- Seated players are skipped entirely so cars are not scored as speed cheats.
+    UnusualWalkSpeed = 60,
+    FastHorizontalSpeed = 90,
+    LargeDisplacement = 160,
 }
 
 local COLORS = {
@@ -782,7 +783,7 @@ for index, item in ipairs(legendRows) do
 end
 
 createText(settingsPanel,
-    "IMPORTANTE: os níveis são heurísticas baseadas em propriedades e movimento replicados. Veículos, mecânicas especiais, lag e teleporte legítimo podem gerar falsos positivos. O script não confirma executores nem lê scripts privados de terceiros.",
+    "PERFIL BROOKHAVEN: skate até cerca de 50 fica abaixo do limite; jogadores sentados em veículos são ignorados; altura de salto não pontua para não penalizar trampolins. A análise continua sendo heurística: mecânicas, lag e teleporte legítimo podem gerar falsos positivos. Não confirma executores nem lê scripts privados.",
     UDim2.fromOffset(16, 290), UDim2.new(1, -32, 0, 76), {
         color = COLORS.Muted, textSize = 9, wrapped = true, verticalAlign = Enum.TextYAlignment.Top,
     }
@@ -1021,6 +1022,8 @@ local function setupPlayer(player)
         lastPosition = nil,
         lastSampleTime = nil,
         fastSamples = 0,
+        largeMoveSamples = 0,
+        walkSpeedSamples = 0,
         serverConfirmed = false,
         confirmationReason = nil,
     }
@@ -1039,7 +1042,8 @@ local function analyzePlayer(player, entry, now)
     local character = player.Character
     if not character then
         entry.score, entry.reasons = 0, {}
-        entry.lastPosition, entry.lastSampleTime, entry.fastSamples = nil, nil, 0
+        entry.lastPosition, entry.lastSampleTime = nil, nil
+        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
         return
     end
 
@@ -1047,39 +1051,45 @@ local function analyzePlayer(player, entry, now)
     local root = character:FindFirstChild("HumanoidRootPart")
     if not humanoid or not root or humanoid.Health <= 0 then
         entry.score, entry.reasons = 0, {}
-        entry.lastPosition, entry.lastSampleTime, entry.fastSamples = nil, nil, 0
+        entry.lastPosition, entry.lastSampleTime = nil, nil
+        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
+        return
+    end
+
+    -- Brookhaven vehicles use seats. Do not score a seated player for vehicle speed.
+    -- Reset position history too, so exiting a car cannot create a false teleport.
+    if humanoid.SeatPart ~= nil then
+        entry.score, entry.reasons = 0, {}
+        entry.lastPosition, entry.lastSampleTime = nil, nil
+        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
         return
     end
 
     local reasons = {}
     local score = 0
-    local seated = humanoid.SeatPart ~= nil
+    entry.walkSpeedSamples = entry.walkSpeedSamples or 0
+    entry.largeMoveSamples = entry.largeMoveSamples or 0
 
-    if not seated and humanoid.WalkSpeed > SETTINGS.UnusualWalkSpeed then
-        score += 30
-        table.insert(reasons, "WalkSpeed acima do padrão")
+    -- Skate speed around 50 is ordinary in Brookhaven; only sustained WalkSpeed > 60 counts.
+    if humanoid.WalkSpeed > SETTINGS.UnusualWalkSpeed then
+        entry.walkSpeedSamples += 1
+    else
+        entry.walkSpeedSamples = math.max(entry.walkSpeedSamples - 1, 0)
     end
 
-    if not seated then
-        local unusualJump
-        if humanoid.UseJumpPower then
-            unusualJump = humanoid.JumpPower > SETTINGS.UnusualJumpPower
-        else
-            unusualJump = humanoid.JumpHeight > SETTINGS.UnusualJumpHeight
-        end
-        if unusualJump then
-            score += 20
-            table.insert(reasons, "Parâmetro de salto elevado")
-        end
+    if entry.walkSpeedSamples >= 2 then
+        score += 30
+        table.insert(reasons, "WalkSpeed elevado e persistente")
     end
 
     local position = root.Position
-    if not seated and entry.lastPosition and entry.lastSampleTime then
+    if entry.lastPosition and entry.lastSampleTime then
         local elapsed = math.max(now - entry.lastSampleTime, 0.05)
         local delta = position - entry.lastPosition
         local horizontalDistance = Vector3.new(delta.X, 0, delta.Z).Magnitude
         local horizontalSpeed = horizontalDistance / elapsed
 
+        -- Normal skate movement (around 50) stays below this sustained-speed threshold.
         if horizontalSpeed > SETTINGS.FastHorizontalSpeed then
             entry.fastSamples += 1
         else
@@ -1088,17 +1098,26 @@ local function analyzePlayer(player, entry, now)
 
         if entry.fastSamples >= 2 then
             score += 35
-            table.insert(reasons, "Deslocamento rápido sustentado")
+            table.insert(reasons, "Deslocamento horizontal muito rápido e sustentado")
         end
 
-        if horizontalDistance > SETTINGS.LargeDisplacement and elapsed < 1.5 then
+        -- One-off teleports/lag spikes are ignored; repeated large horizontal jumps are scored.
+        if horizontalDistance > SETTINGS.LargeDisplacement and elapsed < 1.0 then
+            entry.largeMoveSamples += 1
+        else
+            entry.largeMoveSamples = math.max(entry.largeMoveSamples - 1, 0)
+        end
+
+        if entry.largeMoveSamples >= 2 then
             score += 30
-            table.insert(reasons, "Deslocamento repentino; teleporte ou lag possível")
+            table.insert(reasons, "Deslocamentos horizontais extremos repetidos")
         end
     else
         entry.fastSamples = 0
+        entry.largeMoveSamples = 0
     end
 
+    -- Jump height is intentionally not scored: Brookhaven trampolines launch players normally.
     entry.lastPosition = position
     entry.lastSampleTime = now
     entry.score = math.clamp(score, 0, 100)
