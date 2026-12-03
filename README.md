@@ -4,7 +4,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 
 ## Current version
 
-- **Version:** 2.0.0
+- **Version:** 2.0.1
 - **Main script:** PlayerDetector.lua
 
 ## Interface
@@ -21,6 +21,10 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 ## Player scanner and ESP
 
 - Lists players currently present in the session.
+- Uses Brookhaven-aware movement thresholds: ordinary skate speed around 50 is below the alert threshold.
+- Skips behavior scoring while a player is seated in a vehicle, and resets movement history on exit.
+- Does not score jump height, so trampoline launches are not treated as suspicious.
+- Requires repeated high-speed or extreme horizontal movement samples instead of flagging one sudden movement.
 - Samples observable movement and Humanoid properties.
 - Updates the player list automatically.
 - Green: no unusual signal observed.
@@ -59,7 +63,7 @@ This is a **client-side heuristic tool**, not proof that a player is using an ex
 
 A client-side script cannot reliably identify another player's executor, enumerate private running scripts, read their console, or inspect their process memory. The memory and log panels refer only to data exposed to this local client.
 
-Vehicles, game-specific movement mechanics, latency, respawns, and legitimate teleports can produce unusual values. Scores can therefore produce false positives and should not be treated as definitive accusations.
+Vehicles, game-specific movement mechanics, latency, respawns, and legitimate teleports can produce unusual values. Scores can therefore produce false positives and should not be treated as definitive accusations. Vehicle filtering relies on the character Humanoid having a SeatPart; a custom vehicle system that does not seat the Humanoid may need a game-specific adjustment.
 
 Black / trusted confirmation is only available in a game that implements a server-side RemoteEvent named `PlayerDetectorServerConfirmed` and sends confirmations after authoritative server verification. Brookhaven does not provide this custom integration.
 
