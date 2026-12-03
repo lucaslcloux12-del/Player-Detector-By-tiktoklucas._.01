@@ -4,7 +4,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 
 ## Current version
 
-- **Version:** 2.0.3
+- **Version:** 2.0.4
 - **Main script:** PlayerDetector.lua
 
 ## Interface
@@ -16,9 +16,12 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 - Creator avatar loaded from Roblox UserId `2219130160` and displayed with the Roblox username `LucaslcGamer12`.
 - Creator TikTok displayed as `@tiktoklucas._.01`.
 - Animated minimize-to-logo, restore, and close transitions.
-- The original crown/shield/PD PNG logo is loaded from this repository and used in the sidebar, footer and floating minimized button when the executor supports custom image assets.
-- The minimized logo button can be dragged around the screen; its restore click is suppressed after a drag.
-- Circular Roblox headshot thumbnails and larger, clearer player rows.
+- The original crown/shield/PD PNG logo is downloaded from this repository and used in the sidebar, footer and floating minimized button when the executor supports custom image assets.
+- The logo loader checks getcustomasset, getsynasset, getcustomassetfromurl, writefile and available HTTP request helpers. Its versioned local filename avoids old image cache files.
+- When the executor does not support custom image assets, a more detailed built-in ruby/gold shield crest is drawn instead of a plain PD box.
+- The Credits page reports whether the PNG loaded or which executor capability is missing.
+- The minimized logo button can be dragged around the screen; dragging does not trigger restore.
+- Larger sidebar branding, clearer navigation typography, wider spacing, larger circular Roblox headshots and more readable player rows.
 - Draggable main window.
 
 ## Player scanner and ESP
@@ -59,7 +62,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 3. Execute it while inside a Roblox experience.
 4. Use the left sidebar to navigate between pages.
 
-The script may use `gethui`, `setclipboard`, `writefile`, `getcustomasset` or `getsynasset` when the execution environment provides them. The official PNG logo is downloaded from this repository into the executor asset cache when those APIs are available; otherwise a built-in PD fallback emblem is used. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
+The script may use `gethui`, `setclipboard`, `writefile`, `getcustomasset`, `getsynasset`, `getcustomassetfromurl`, and HTTP request helpers when the execution environment provides them. Roblox `ImageLabel` cannot display an arbitrary GitHub HTTP URL directly: the executor must convert the PNG into a local asset. When that is unavailable, the script displays its built-in shield crest and exposes the logo loading status on the Credits page. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
 
 ## Detection limitations
 
