@@ -89,6 +89,7 @@ local playerScroll
 local logScroll
 local reportBox
 local reportStatus
+local logoStatusLabel
 local memoryValue
 local fpsValue
 local espToggleButton
@@ -265,37 +266,72 @@ local function addLogoImage(parent, position, size, zIndex)
         ZIndex = zIndex or 21,
     }, parent)
 
+    local baseZ = zIndex or 21
     local fallback = make("Frame", {
         Name = "LogoFallback",
         Position = position,
         Size = size,
-        BackgroundColor3 = COLORS.Background,
+        BackgroundColor3 = Color3.fromRGB(7, 6, 10),
         BorderSizePixel = 0,
         Visible = true,
-        ZIndex = zIndex or 21,
+        ZIndex = baseZ,
     }, parent)
     addCorner(fallback, 8)
-    addStroke(fallback, COLORS.Gold, 0.2, 1)
-    addGradient(fallback, Color3.fromRGB(40, 17, 27), COLORS.Background, 135)
+    addStroke(fallback, COLORS.GoldBright, 0.1, 1.4)
+    addGradient(fallback, Color3.fromRGB(43, 13, 27), Color3.fromRGB(5, 5, 8), 135)
 
-    local diamond = make("Frame", {
-        Position = UDim2.new(0.5, -4, 0.12, 0),
-        Size = UDim2.fromOffset(8, 8),
-        BackgroundColor3 = COLORS.RubyBright,
+    local width = math.max(size.X.Offset, 40)
+    local height = math.max(size.Y.Offset, 40)
+
+    local shieldTip = make("Frame", {
+        Position = UDim2.new(0.5, -math.floor(width * 0.19), 0.48, 0),
+        Size = UDim2.fromOffset(math.floor(width * 0.38), math.floor(height * 0.38)),
+        BackgroundColor3 = COLORS.Gold,
         BorderSizePixel = 0,
         Rotation = 45,
-        ZIndex = (zIndex or 21) + 1,
+        ZIndex = baseZ + 1,
     }, fallback)
-    addStroke(diamond, COLORS.Gold, 0.15, 1)
+    addStroke(shieldTip, COLORS.RubyBright, 0.1, 1)
 
-    createText(fallback, "PD", UDim2.new(0, 0, 0.27, 0), UDim2.new(1, 0, 0.55, 0), {
+    local shield = make("Frame", {
+        Position = UDim2.new(0.16, 0, 0.20, 0),
+        Size = UDim2.new(0.68, 0, 0.58, 0),
+        BackgroundColor3 = Color3.fromRGB(17, 12, 18),
+        BorderSizePixel = 0,
+        ZIndex = baseZ + 2,
+    }, fallback)
+    addCorner(shield, 7)
+    addStroke(shield, COLORS.GoldBright, 0.05, 1.5)
+
+    local rubyInset = make("Frame", {
+        Position = UDim2.new(0.08, 0, 0.08, 0),
+        Size = UDim2.new(0.84, 0, 0.83, 0),
+        BackgroundColor3 = Color3.fromRGB(44, 9, 23),
+        BorderSizePixel = 0,
+        ZIndex = baseZ + 3,
+    }, shield)
+    addCorner(rubyInset, 5)
+    addStroke(rubyInset, COLORS.RubyBright, 0.22, 1)
+
+    for index = 1, 3 do
+        local crownPoint = make("Frame", {
+            Position = UDim2.new((index - 1) * 0.29 + 0.19, 0, 0.04, 0),
+            Size = UDim2.fromOffset(math.max(5, math.floor(width * 0.11)), math.max(5, math.floor(height * 0.11))),
+            BackgroundColor3 = COLORS.GoldBright,
+            BorderSizePixel = 0,
+            Rotation = 45,
+            ZIndex = baseZ + 4,
+        }, fallback)
+        addStroke(crownPoint, COLORS.Gold, 0.08, 1)
+    end
+
+    createText(rubyInset, "PD", UDim2.new(0, 0, 0.08, 0), UDim2.new(1, 0, 0.82, 0), {
         color = COLORS.GoldBright,
-        textSize = math.max(12, math.floor(size.Y.Offset * 0.34)),
+        textSize = math.max(14, math.floor(height * 0.34)),
         font = Enum.Font.GothamBlack,
         align = Enum.TextXAlignment.Center,
-        zIndex = (zIndex or 21) + 1,
+        zIndex = baseZ + 5,
     })
-
     table.insert(logoTargets, { image = image, fallback = fallback })
     if logoAssetId then
         image.Image = logoAssetId
@@ -326,42 +362,110 @@ local function createLogo(parent, position, size, zIndex)
     return logo
 end
 
+local logoLoadStatus = "PNG ainda não carregada"
+
 local function loadLogoAsset()
+    local env = _G
     local assetLoader
+    local directUrlLoader
     local fileWriter
     local fileChecker
+    local fileReader
+    local httpRequester
 
     pcall(function()
-        assetLoader = getcustomasset or getsynasset
-        fileWriter = writefile
-        fileChecker = isfile
+        if type(getgenv) == "function" then
+            local executorEnv = getgenv()
+            if type(executorEnv) == "table" then
+                env = executorEnv
+            end
+        end
+
+        assetLoader = env.getcustomasset or env.getsynasset or getcustomasset or getsynasset
+        directUrlLoader = env.getcustomassetfromurl
+        fileWriter = env.writefile or writefile
+        fileChecker = env.isfile or isfile
+        fileReader = env.readfile or readfile
+
+        if type(env.request) == "function" then
+            httpRequester = env.request
+        elseif type(env.http_request) == "function" then
+            httpRequester = env.http_request
+        elseif type(env.syn) == "table" and type(env.syn.request) == "function" then
+            httpRequester = env.syn.request
+        end
     end)
 
-    if type(assetLoader) ~= "function" or type(fileWriter) ~= "function" then
+    if type(directUrlLoader) == "function" then
+        local ok, directAsset = pcall(function()
+            return directUrlLoader(LOGO_URL)
+        end)
+        if ok and type(directAsset) == "string" and directAsset ~= "" then
+            logoLoadStatus = "PNG oficial carregada via URL"
+            return directAsset
+        end
+    end
+
+    if type(assetLoader) ~= "function" then
+        logoLoadStatus = "Executor não oferece getcustomasset/getsynasset"
+        return nil
+    end
+    if type(fileWriter) ~= "function" then
+        logoLoadStatus = "Executor não oferece writefile"
         return nil
     end
 
-    local fileName = "PlayerDetectorByTikTokLucas_Logo.png"
-    local success, asset = pcall(function()
+    -- Versioned filename avoids reusing an older cached logo from previous releases.
+    local fileName = "PlayerDetectorByTikTokLucas_Logo_204.png"
+    local ok, result = pcall(function()
         local exists = false
         if type(fileChecker) == "function" then
             pcall(function() exists = fileChecker(fileName) end)
         end
 
         if not exists then
-            local imageBytes = game:HttpGet(LOGO_URL)
-            if type(imageBytes) ~= "string" or #imageBytes < 1000 then
-                error("Logo download returned an invalid image.")
+            local imageBytes
+
+            if type(httpRequester) == "function" then
+                local response = httpRequester({
+                    Url = LOGO_URL,
+                    Method = "GET",
+                })
+                if type(response) == "table" and (response.Success == true or response.StatusCode == 200) then
+                    imageBytes = response.Body
+                end
             end
+
+            if type(imageBytes) ~= "string" or #imageBytes < 1000 then
+                imageBytes = game:HttpGet(LOGO_URL)
+            end
+
+            if type(imageBytes) ~= "string" or #imageBytes < 1000
+                or string.sub(imageBytes, 1, 4) ~= string.char(137) .. "PNG" then
+                error("Download da PNG inválido ou bloqueado.")
+            end
+
             fileWriter(fileName, imageBytes)
+        elseif type(fileReader) == "function" then
+            local existingBytes = fileReader(fileName)
+            if type(existingBytes) ~= "string" or #existingBytes < 1000 then
+                error("PNG em cache está vazia ou inválida.")
+            end
         end
 
-        return assetLoader(fileName)
+        local asset = assetLoader(fileName)
+        if type(asset) ~= "string" or asset == "" then
+            error("Executor não retornou um asset local válido.")
+        end
+        return asset
     end)
 
-    if success then
-        return asset
+    if ok then
+        logoLoadStatus = "PNG oficial carregada"
+        return result
     end
+
+    logoLoadStatus = "Falha no carregamento da PNG: " .. tostring(result)
     return nil
 end
 
@@ -963,6 +1067,10 @@ local copyTikTokButton = createButton(aboutPanel, "COPIAR LINK DO TIKTOK", UDim2
     background = Color3.fromRGB(63, 19, 35), textColor = Color3.fromRGB(255, 177, 188), stroke = COLORS.Ruby,
 })
 
+logoStatusLabel = createText(aboutPanel, "LOGO: VERIFICANDO SUPORTE DO EXECUTOR", UDim2.fromOffset(20, 362), UDim2.new(1, -40, 0, 18), {
+    color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold,
+})
+
 -- Footer.
 local footer = make("Frame", {
     Position = UDim2.new(0, 225, 1, -40),
@@ -1358,7 +1466,7 @@ local function refreshPlayerList()
     for index, entry in ipairs(sorted) do
         local color = getStateColor(entry)
         local row = make("Frame", {
-            Size = UDim2.new(1, -6, 0, 53),
+            Size = UDim2.new(1, -6, 0, 58),
             BackgroundColor3 = COLORS.Panel2,
             BorderSizePixel = 0,
             LayoutOrder = index,
@@ -1368,8 +1476,8 @@ local function refreshPlayerList()
         addStroke(row, COLORS.Border, 0.72, 1)
 
         make("Frame", {
-            Position = UDim2.fromOffset(0, 8),
-            Size = UDim2.fromOffset(3, 37),
+            Position = UDim2.fromOffset(0, 9),
+            Size = UDim2.fromOffset(3, 40),
             BackgroundColor3 = color,
             BorderSizePixel = 0,
             ZIndex = 17,
@@ -1378,7 +1486,7 @@ local function refreshPlayerList()
         local playerAvatar = make("ImageLabel", {
             Name = "PlayerAvatar",
             Position = UDim2.fromOffset(10, 7),
-            Size = UDim2.fromOffset(39, 39),
+            Size = UDim2.fromOffset(44, 44),
             BackgroundColor3 = COLORS.Panel3,
             BorderSizePixel = 0,
             Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(entry.player.UserId) .. "&w=100&h=100",
@@ -1388,36 +1496,36 @@ local function refreshPlayerList()
         addCorner(playerAvatar, 20)
         addStroke(playerAvatar, COLORS.Gold, 0.55, 1)
 
-        createText(row, entry.player.DisplayName, UDim2.fromOffset(59, 5), UDim2.new(0.48, -60, 0, 19), {
-            color = COLORS.Text, textSize = 11, font = Enum.Font.GothamBold, truncate = true, zIndex = 17,
+        createText(row, entry.player.DisplayName, UDim2.fromOffset(64, 5), UDim2.new(0.48, -65, 0, 21), {
+            color = COLORS.Text, textSize = 13, font = Enum.Font.GothamBold, truncate = true, zIndex = 17,
         })
-        createText(row, "@" .. entry.player.Name .. "  •  " .. getReasons(entry), UDim2.fromOffset(59, 26), UDim2.new(0.62, -60, 0, 17), {
-            color = COLORS.Muted, textSize = 9, truncate = true, zIndex = 17,
+        createText(row, "@" .. entry.player.Name .. "  |  " .. getReasons(entry), UDim2.fromOffset(64, 29), UDim2.new(0.62, -65, 0, 17), {
+            color = COLORS.Muted, textSize = 10, truncate = true, zIndex = 17,
         })
 
         local statusPill = make("Frame", {
             AnchorPoint = Vector2.new(1, 0.5),
             Position = UDim2.new(1, -43, 0.5, 0),
-            Size = UDim2.fromOffset(112, 27),
+            Size = UDim2.fromOffset(124, 30),
             BackgroundColor3 = Color3.fromRGB(27, 35, 30),
             BorderSizePixel = 0,
             ZIndex = 17,
         }, row)
         addCorner(statusPill, 14)
         local statusDot = make("Frame", {
-            Position = UDim2.fromOffset(9, 10),
-            Size = UDim2.fromOffset(7, 7),
+            Position = UDim2.fromOffset(10, 11),
+            Size = UDim2.fromOffset(8, 8),
             BackgroundColor3 = color,
             BorderSizePixel = 0,
             ZIndex = 18,
         }, statusPill)
         addCorner(statusDot, 4)
-        createText(statusPill, getState(entry), UDim2.fromOffset(22, 0), UDim2.new(1, -27, 1, 0), {
-            color = color, textSize = 8, font = Enum.Font.GothamBlack, truncate = true, zIndex = 18,
+        createText(statusPill, getState(entry), UDim2.fromOffset(24, 0), UDim2.new(1, -29, 1, 0), {
+            color = color, textSize = 9, font = Enum.Font.GothamBlack, truncate = true, zIndex = 18,
         })
 
-        createText(row, tostring(entry.score), UDim2.new(1, -32, 0, 0), UDim2.fromOffset(24, 53), {
-            color = color, textSize = 10, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Right, zIndex = 17,
+        createText(row, tostring(entry.score), UDim2.new(1, -34, 0, 0), UDim2.fromOffset(25, 58), {
+            color = color, textSize = 11, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Right, zIndex = 17,
         })
     end
 end
@@ -1756,9 +1864,6 @@ connect(UserInputService.InputEnded, function(input)
     if miniDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input == miniDragInput) then
         miniDragging = false
         miniDragInput = nil
-        task.delay(0.22, function()
-            miniWasDragged = false
-        end)
     end
 end)
 
@@ -1806,8 +1911,16 @@ refreshLogList()
 -- The built-in PD fallback stays visible if custom asset APIs are unavailable.
 task.spawn(function()
     local asset = loadLogoAsset()
-    if not running or not asset then
-        addLog("Imagem da logo indisponível neste executor; usando emblema alternativo.", "MessageWarning")
+    if not running then
+        return
+    end
+
+    if not asset then
+        if logoStatusLabel and logoStatusLabel.Parent then
+            logoStatusLabel.Text = "LOGO: BRASÃO INTEGRADO - " .. logoLoadStatus
+            logoStatusLabel.TextColor3 = COLORS.Yellow
+        end
+        addLog(logoLoadStatus .. "; brasão integrado mantido na interface.", "MessageWarning")
         return
     end
 
@@ -1820,6 +1933,10 @@ task.spawn(function()
         if target.fallback and target.fallback.Parent then
             target.fallback.Visible = false
         end
+    end
+    if logoStatusLabel and logoStatusLabel.Parent then
+        logoStatusLabel.Text = "LOGO: PNG OFICIAL CARREGADA"
+        logoStatusLabel.TextColor3 = COLORS.Green
     end
     addLog("Logo oficial Player Detector carregada.", "INFO")
 end)
