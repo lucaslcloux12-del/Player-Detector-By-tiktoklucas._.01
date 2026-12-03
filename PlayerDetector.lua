@@ -367,8 +367,8 @@ local statNames = {
 
 for index, stat in ipairs(statNames) do
     local card = make("Frame", {
-        Position = UDim2.new((index - 1) * 0.25, (index - 1) * 6, 0, 0),
-        Size = UDim2.new(0.25, -5, 1, 0),
+        Position = UDim2.fromOffset((index - 1) * 166, 0),
+        Size = UDim2.fromOffset(160, 60),
         BackgroundColor3 = COLORS.Panel,
         BorderSizePixel = 0,
         ZIndex = 12,
@@ -978,7 +978,7 @@ end
 
 local function refreshPlayerList()
     for _, child in ipairs(playerScroll:GetChildren()) do
-        if child:IsA("Frame") then
+        if child:IsA("GuiObject") then
             child:Destroy()
         end
     end
@@ -1086,7 +1086,7 @@ end
 
 local function refreshLogList()
     for _, child in ipairs(logScroll:GetChildren()) do
-        if child:IsA("Frame") then
+        if child:IsA("GuiObject") then
             child:Destroy()
         end
     end
@@ -1230,9 +1230,10 @@ connect(reportButton.Activated, function()
     if tryCopy(report) then
         addLog("Relatório copiado para a área de transferência.", "INFO")
     else
-        addLog("Relatório criado, mas a cópia automática não está disponível neste ambiente.", "MessageWarning")
+        print("----- PLAYER DETECTOR REPORT -----")
+        print(report)
+        addLog("Relatório enviado ao console local; cópia automática indisponível.", "MessageWarning")
         setPage("LOGS")
-        addLog(report, "REPORT")
     end
     refreshLogList()
 end)
