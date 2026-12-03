@@ -849,7 +849,7 @@ createText(aboutPanel, "Feito por Lucas. Obrigado por usar o Player Detector!", 
 local copyRobloxLinkButton = createButton(aboutPanel, "COPIAR LINK DO ROBLOX", UDim2.fromOffset(20, 315), UDim2.fromOffset(205, 37), {
     background = Color3.fromRGB(66, 42, 18), textColor = COLORS.GoldBright, stroke = COLORS.Gold,
 })
-local copyTikTokButton = createButton(aboutPanel, "COPIAR @ DO TIKTOK", UDim2.fromOffset(237, 315), UDim2.fromOffset(190, 37), {
+local copyTikTokButton = createButton(aboutPanel, "COPIAR LINK DO TIKTOK", UDim2.fromOffset(237, 315), UDim2.fromOffset(190, 37), {
     background = Color3.fromRGB(63, 19, 35), textColor = Color3.fromRGB(255, 177, 188), stroke = COLORS.Ruby,
 })
 
@@ -1391,10 +1391,11 @@ connect(copyRobloxLinkButton.Activated, function()
 end)
 
 connect(copyTikTokButton.Activated, function()
-    if tryCopy(TIKTOK_USERNAME) then
-        addLog("TikTok copiado.", "INFO")
+    local tiktokUrl = "https://www.tiktok.com/" .. TIKTOK_USERNAME
+    if tryCopy(tiktokUrl) then
+        addLog("Link do TikTok copiado.", "INFO")
     else
-        addLog("TikTok do criador: " .. TIKTOK_USERNAME, "INFO")
+        addLog("TikTok do criador: " .. tiktokUrl, "INFO")
     end
 end)
 
