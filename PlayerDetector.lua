@@ -24,7 +24,7 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.3"
+local VERSION = "2.0.4"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
@@ -402,7 +402,7 @@ main = make("Frame", {
     Name = "Main",
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(900, 570),
+    Size = UDim2.fromOffset(940, 570),
     BackgroundColor3 = COLORS.Background,
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -412,32 +412,37 @@ addCorner(main, 16)
 addStroke(main, COLORS.Gold, 0.12, 1.3)
 addGradient(main, Color3.fromRGB(21, 13, 19), COLORS.Background, 35)
 
-mainScale = make("UIScale", { Scale = 0.92 }, main)
+mainScale = make("UIScale", { Scale = 1 }, main)
 
 -- Left navigation rail.
 local sidebar = make("Frame", {
     Name = "Sidebar",
-    Size = UDim2.new(0, 190, 1, 0),
+    Size = UDim2.new(0, 210, 1, 0),
     BackgroundColor3 = COLORS.Sidebar,
     BorderSizePixel = 0,
     ZIndex = 11,
 }, main)
 addStroke(sidebar, COLORS.Border, 0.6, 1)
 
-createLogo(sidebar, UDim2.fromOffset(14, 14), UDim2.fromOffset(64, 64), 15)
-createText(sidebar, "PLAYER", UDim2.fromOffset(87, 18), UDim2.fromOffset(97, 22), {
-    color = COLORS.GoldBright, textSize = 14, font = Enum.Font.GothamBlack,
+createLogo(sidebar, UDim2.new(0.5, -43, 0, 16), UDim2.fromOffset(86, 86), 15)
+createText(sidebar, "PLAYER DETECTOR", UDim2.new(0, 12, 0, 109), UDim2.new(1, -24, 0, 22), {
+    color = COLORS.GoldBright, textSize = 15, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center,
 })
-createText(sidebar, "DETECTOR", UDim2.fromOffset(87, 41), UDim2.fromOffset(97, 20), {
-    color = COLORS.Text, textSize = 12, font = Enum.Font.GothamBold,
-})
-createText(sidebar, "BY @TIKTOKLUCAS._.01", UDim2.fromOffset(18, 88), UDim2.fromOffset(155, 15), {
-    color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold,
+createText(sidebar, "BY @TIKTOKLUCAS._.01", UDim2.new(0, 12, 0, 133), UDim2.new(1, -24, 0, 16), {
+    color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold, align = Enum.TextXAlignment.Center,
 })
 make("Frame", {
-    Position = UDim2.fromOffset(16, 112),
-    Size = UDim2.new(1, -32, 0, 1),
-    BackgroundColor3 = COLORS.Border,
+    Position = UDim2.fromOffset(18, 158),
+    Size = UDim2.new(1, -36, 0, 1),
+    BackgroundColor3 = COLORS.Gold,
+    BackgroundTransparency = 0.45,
+    BorderSizePixel = 0,
+    ZIndex = 14,
+}, sidebar)
+make("Frame", {
+    Position = UDim2.fromOffset(18, 161),
+    Size = UDim2.new(1, -36, 0, 2),
+    BackgroundColor3 = COLORS.RubyBright,
     BackgroundTransparency = 0.3,
     BorderSizePixel = 0,
     ZIndex = 14,
@@ -479,8 +484,8 @@ end
 for index, spec in ipairs(navSpecs) do
     local button = make("TextButton", {
         Name = "Nav_" .. spec.key,
-        Position = UDim2.fromOffset(12, 130 + (index - 1) * 54),
-        Size = UDim2.fromOffset(166, 46),
+        Position = UDim2.fromOffset(12, 178 + (index - 1) * 53),
+        Size = UDim2.fromOffset(186, 46),
         BackgroundColor3 = COLORS.Sidebar,
         BorderSizePixel = 0,
         AutoButtonColor = false,
@@ -502,14 +507,14 @@ for index, spec in ipairs(navSpecs) do
 
     createText(button, spec.number, UDim2.fromOffset(13, 0), UDim2.fromOffset(28, 44), {
         color = spec.key == "PLAYERS" and COLORS.GoldBright or COLORS.Muted,
-        textSize = 10,
+        textSize = 11,
         font = Enum.Font.GothamBlack,
         zIndex = 17,
     }).Name = "Number"
 
     createText(button, spec.title, UDim2.fromOffset(48, 0), UDim2.new(1, -55, 1, 0), {
         color = spec.key == "PLAYERS" and COLORS.GoldBright or COLORS.Muted,
-        textSize = 11,
+        textSize = 13,
         font = Enum.Font.GothamBold,
         zIndex = 17,
     })
@@ -522,8 +527,8 @@ end
 
 -- Creator mini-profile in the bottom of the sidebar.
 local creatorCard = make("Frame", {
-    Position = UDim2.new(0, 12, 1, -92),
-    Size = UDim2.fromOffset(166, 70),
+    Position = UDim2.new(0, 12, 1, -91),
+    Size = UDim2.fromOffset(186, 76),
     BackgroundColor3 = COLORS.Panel2,
     BorderSizePixel = 0,
     ZIndex = 15,
@@ -534,8 +539,8 @@ addStroke(creatorCard, COLORS.Border, 0.35, 1)
 local avatarThumb = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(ROBLOX_USER_ID) .. "&w=150&h=150"
 local avatarImage = make("ImageLabel", {
     Name = "CreatorAvatar",
-    Position = UDim2.fromOffset(8, 10),
-    Size = UDim2.fromOffset(48, 48),
+    Position = UDim2.fromOffset(9, 12),
+    Size = UDim2.fromOffset(52, 52),
     BackgroundColor3 = COLORS.Panel3,
     BorderSizePixel = 0,
     Image = avatarThumb,
@@ -545,21 +550,21 @@ local avatarImage = make("ImageLabel", {
 addCorner(avatarImage, 24)
 addStroke(avatarImage, COLORS.Gold, 0.15, 1.2)
 
-createText(creatorCard, ROBLOX_USERNAME, UDim2.fromOffset(64, 11), UDim2.fromOffset(94, 18), {
-    color = COLORS.Text, textSize = 10, font = Enum.Font.GothamBold, truncate = true,
+createText(creatorCard, ROBLOX_USERNAME, UDim2.fromOffset(70, 12), UDim2.fromOffset(108, 19), {
+    color = COLORS.Text, textSize = 11, font = Enum.Font.GothamBold, truncate = true,
 })
-createText(creatorCard, "CRIADOR DO SCRIPT", UDim2.fromOffset(64, 31), UDim2.fromOffset(94, 14), {
+createText(creatorCard, "CRIADOR DO SCRIPT", UDim2.fromOffset(70, 34), UDim2.fromOffset(108, 14), {
     color = COLORS.Gold, textSize = 7, font = Enum.Font.GothamBold, truncate = true,
 })
-createText(creatorCard, "ID " .. tostring(ROBLOX_USER_ID), UDim2.fromOffset(64, 47), UDim2.fromOffset(94, 12), {
+createText(creatorCard, "ID " .. tostring(ROBLOX_USER_ID), UDim2.fromOffset(70, 51), UDim2.fromOffset(108, 12), {
     color = COLORS.Muted, textSize = 8, font = Enum.Font.Gotham, truncate = true,
 })
 
 -- Main topbar.
 local topbar = make("Frame", {
     Name = "Topbar",
-    Position = UDim2.fromOffset(205, 13),
-    Size = UDim2.new(1, -220, 0, 62),
+    Position = UDim2.fromOffset(225, 13),
+    Size = UDim2.new(1, -240, 0, 66),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
     ZIndex = 12,
@@ -569,10 +574,10 @@ addStroke(topbar, COLORS.Border, 0.35, 1)
 addGradient(topbar, Color3.fromRGB(39, 19, 30), COLORS.Panel, 0)
 
 pageTitle = createText(topbar, "JOGADORES", UDim2.fromOffset(17, 8), UDim2.new(1, -120, 0, 25), {
-    color = COLORS.GoldBright, textSize = 18, font = Enum.Font.GothamBlack,
+    color = COLORS.GoldBright, textSize = 21, font = Enum.Font.GothamBlack,
 })
 pageSubtitle = createText(topbar, "Análise dos jogadores presentes na sessão", UDim2.fromOffset(18, 33), UDim2.new(1, -125, 0, 17), {
-    color = COLORS.Muted, textSize = 9, font = Enum.Font.Gotham,
+    color = COLORS.Muted, textSize = 11, font = Enum.Font.Gotham,
 })
 
 local minimizeButton = createButton(topbar, "—", UDim2.new(1, -76, 0, 14), UDim2.fromOffset(27, 27), {
@@ -585,8 +590,8 @@ local closeButton = createButton(topbar, "×", UDim2.new(1, -41, 0, 14), UDim2.f
 -- Page host.
 local pageHost = make("Frame", {
     Name = "PageHost",
-    Position = UDim2.fromOffset(205, 86),
-    Size = UDim2.new(1, -220, 1, -139),
+    Position = UDim2.fromOffset(225, 90),
+    Size = UDim2.new(1, -240, 1, -143),
     BackgroundTransparency = 1,
     ZIndex = 12,
 }, main)
@@ -608,7 +613,7 @@ local playersPage = createPage("PLAYERS")
 
 local statsHolder = make("Frame", {
     Position = UDim2.fromOffset(0, 0),
-    Size = UDim2.new(1, 0, 0, 72),
+    Size = UDim2.new(1, 0, 0, 78),
     BackgroundTransparency = 1,
     ZIndex = 14,
 }, playersPage)
@@ -637,17 +642,17 @@ for index, definition in ipairs(statsDefinitions) do
         ZIndex = 15,
     }, card)
     local value = createText(card, "0", UDim2.fromOffset(21, 8), UDim2.new(1, -28, 0, 29), {
-        color = definition.color, textSize = 21, font = Enum.Font.GothamBlack, zIndex = 16,
+        color = definition.color, textSize = 26, font = Enum.Font.GothamBlack, zIndex = 16,
     })
     createText(card, definition.title, UDim2.fromOffset(22, 39), UDim2.new(1, -28, 0, 18), {
-        color = COLORS.Muted, textSize = 7, font = Enum.Font.GothamBold, zIndex = 16, truncate = true,
+        color = COLORS.Muted, textSize = 9, font = Enum.Font.GothamBold, zIndex = 16, truncate = true,
     })
     statValues[index] = value
 end
 
 local playerPanel = make("Frame", {
-    Position = UDim2.fromOffset(0, 82),
-    Size = UDim2.new(1, 0, 1, -82),
+    Position = UDim2.fromOffset(0, 88),
+    Size = UDim2.new(1, 0, 1, -88),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
     ZIndex = 14,
@@ -656,10 +661,10 @@ addCorner(playerPanel, 11)
 addStroke(playerPanel, COLORS.Border, 0.35, 1)
 
 createText(playerPanel, "JOGADORES NA SESSÃO", UDim2.fromOffset(14, 9), UDim2.new(1, -28, 0, 19), {
-    color = COLORS.GoldBright, textSize = 11, font = Enum.Font.GothamBlack, zIndex = 16,
+    color = COLORS.GoldBright, textSize = 13, font = Enum.Font.GothamBlack, zIndex = 16,
 })
 createText(playerPanel, "Atualização automática • sinais de comportamento observáveis", UDim2.fromOffset(14, 28), UDim2.new(1, -120, 0, 15), {
-    color = COLORS.Muted, textSize = 9, zIndex = 16,
+    color = COLORS.Muted, textSize = 10, zIndex = 16,
 })
 
 local liveBadge = make("Frame", {
@@ -685,8 +690,8 @@ createText(liveBadge, "EM TEMPO REAL", UDim2.fromOffset(22, 0), UDim2.new(1, -25
 
 playerScroll = make("ScrollingFrame", {
     Name = "PlayerList",
-    Position = UDim2.fromOffset(10, 50),
-    Size = UDim2.new(1, -20, 1, -60),
+    Position = UDim2.fromOffset(10, 54),
+    Size = UDim2.new(1, -20, 1, -64),
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     ScrollBarThickness = 3,
@@ -960,8 +965,8 @@ local copyTikTokButton = createButton(aboutPanel, "COPIAR LINK DO TIKTOK", UDim2
 
 -- Footer.
 local footer = make("Frame", {
-    Position = UDim2.new(0, 205, 1, -42),
-    Size = UDim2.new(1, -220, 0, 29),
+    Position = UDim2.new(0, 225, 1, -40),
+    Size = UDim2.new(1, -240, 0, 28),
     BackgroundColor3 = COLORS.Panel,
     BorderSizePixel = 0,
     ZIndex = 14,
