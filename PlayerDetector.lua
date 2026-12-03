@@ -1351,6 +1351,18 @@ local function analyzePlayer(player, entry, now)
     local context, contextReason = getMovementContext(player, character, humanoid)
     entry.context = context
 
+    -- Reset sampling whenever the player changes movement mode. This avoids
+    -- comparing a car/skate/airborne position with a later on-foot sample.
+    if entry.lastMovementContext ~= context then
+        entry.lastMovementContext = context
+        entry.lastPosition = root.Position
+        entry.lastSampleTime = now
+        entry.score, entry.reasons = 0, {}
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        entry.contextReason = contextReason
+        return
+    end
+
     -- Brookhaven teleport pads/house teleport and replication corrections
     -- are resets, not suspicious movement. Never award points for the snap.
     local position = root.Position
