@@ -908,7 +908,7 @@ local function updateTracer(entry, camera)
         return
     end
 
-    if not espEnabled or not tracersEnabled or not entry.player.Character then
+    if not tracersEnabled or not entry.player.Character then
         line.Visible = false
         return
     end
@@ -1238,12 +1238,14 @@ connect(reportButton.Activated, function()
     refreshLogList()
 end)
 
-connect(LogService.MessageOut, function(message, messageType)
-    local category = "INFO"
-    pcall(function()
-        category = messageType.Name
+pcall(function()
+    connect(LogService.MessageOut, function(message, messageType)
+        local category = "INFO"
+        pcall(function()
+            category = messageType.Name
+        end)
+        addLog(message, category)
     end)
-    addLog(message, category)
 end)
 
 connect(Players.PlayerAdded, function(player)
