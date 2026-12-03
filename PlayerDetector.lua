@@ -966,6 +966,8 @@ local function attachCharacter(player, character)
     entry.lastPosition = nil
     entry.lastSampleTime = nil
     entry.fastSamples = 0
+    entry.largeMoveSamples = 0
+    entry.walkSpeedSamples = 0
 
     entry.highlight = make("Highlight", {
         Name = "PlayerDetectorHighlight",
