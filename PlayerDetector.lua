@@ -24,7 +24,7 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.1"
+local VERSION = "2.0.2"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
@@ -34,11 +34,15 @@ local SETTINGS = {
     SampleInterval = 0.55,
     UiRefreshInterval = 1.25,
 
-    -- Brookhaven-aware thresholds: skateboards can reach around 50.
-    -- Seated players are skipped entirely so cars are not scored as speed cheats.
+    -- Brookhaven-aware thresholds.
     UnusualWalkSpeed = 60,
     FastHorizontalSpeed = 90,
-    LargeDisplacement = 160,
+
+    -- Teleports to houses/locations are treated as legitimate position resets,
+    -- never as evidence by themselves.
+    TeleportSnapDistance = 60,
+    TeleportSnapWindow = 1.25,
+    TeleportGracePeriod = 3.0,
 }
 
 local COLORS = {
@@ -783,7 +787,7 @@ for index, item in ipairs(legendRows) do
 end
 
 createText(settingsPanel,
-    "PERFIL BROOKHAVEN: skate até cerca de 50 fica abaixo do limite; jogadores sentados em veículos são ignorados; altura de salto não pontua para não penalizar trampolins. A análise continua sendo heurística: mecânicas, lag e teleporte legítimo podem gerar falsos positivos. Não confirma executores nem lê scripts privados.",
+    "PERFIL BROOKHAVEN: skate até cerca de 50 fica abaixo do limite; jogadores sentados em carros/aeronaves são ignorados; saltos e movimentos no ar não pontuam; teletransportes para casas/lugares e correções de posição reiniciam a amostragem em vez de gerar suspeita. Isso reduz falsos positivos, mas também pode deixar de marcar alguns voos por script. Não confirma executores nem lê scripts privados.",
     UDim2.fromOffset(16, 290), UDim2.new(1, -32, 0, 76), {
         color = COLORS.Muted, textSize = 9, wrapped = true, verticalAlign = Enum.TextYAlignment.Top,
     }
@@ -966,8 +970,8 @@ local function attachCharacter(player, character)
     entry.lastPosition = nil
     entry.lastSampleTime = nil
     entry.fastSamples = 0
-    entry.largeMoveSamples = 0
     entry.walkSpeedSamples = 0
+    entry.teleportGraceUntil = 0
 
     entry.highlight = make("Highlight", {
         Name = "PlayerDetectorHighlight",
@@ -1024,8 +1028,8 @@ local function setupPlayer(player)
         lastPosition = nil,
         lastSampleTime = nil,
         fastSamples = 0,
-        largeMoveSamples = 0,
         walkSpeedSamples = 0,
+        teleportGraceUntil = 0,
         serverConfirmed = false,
         confirmationReason = nil,
     }
@@ -1045,7 +1049,8 @@ local function analyzePlayer(player, entry, now)
     if not character then
         entry.score, entry.reasons = 0, {}
         entry.lastPosition, entry.lastSampleTime = nil, nil
-        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        entry.teleportGraceUntil = 0
         return
     end
 
@@ -1054,25 +1059,72 @@ local function analyzePlayer(player, entry, now)
     if not humanoid or not root or humanoid.Health <= 0 then
         entry.score, entry.reasons = 0, {}
         entry.lastPosition, entry.lastSampleTime = nil, nil
-        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
         return
     end
 
-    -- Brookhaven vehicles use seats. Do not score a seated player for vehicle speed.
-    -- Reset position history too, so exiting a car cannot create a false teleport.
+    -- A seated character may be in a normal car, skateboard-like vehicle,
+    -- aircraft, or another Brookhaven vehicle. Do not score its vehicle speed.
     if humanoid.SeatPart ~= nil then
         entry.score, entry.reasons = 0, {}
         entry.lastPosition, entry.lastSampleTime = nil, nil
-        entry.fastSamples, entry.largeMoveSamples, entry.walkSpeedSamples = 0, 0, 0
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        entry.teleportGraceUntil = 0
+        return
+    end
+
+    -- Trampolines and flying vehicles can leave a character airborne.
+    -- Do not use airborne movement as a speed/teleport signal.
+    local humanoidState = humanoid:GetState()
+    local airborne = humanoid.FloorMaterial == Enum.Material.Air
+        or humanoidState == Enum.HumanoidStateType.Jumping
+        or humanoidState == Enum.HumanoidStateType.Freefall
+        or humanoidState == Enum.HumanoidStateType.FallingDown
+        or humanoidState == Enum.HumanoidStateType.Physics
+
+    if airborne then
+        entry.score, entry.reasons = 0, {}
+        entry.lastPosition, entry.lastSampleTime = nil, nil
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        return
+    end
+
+    local position = root.Position
+    entry.fastSamples = entry.fastSamples or 0
+    entry.walkSpeedSamples = entry.walkSpeedSamples or 0
+    entry.teleportGraceUntil = entry.teleportGraceUntil or 0
+
+    -- Treat a sudden position snap as a possible Brookhaven house/location
+    -- teleport (or a replication/lag correction), not as proof of an exploit.
+    if entry.lastPosition and entry.lastSampleTime then
+        local elapsed = math.max(now - entry.lastSampleTime, 0.05)
+        local displacement = (position - entry.lastPosition).Magnitude
+
+        if displacement >= SETTINGS.TeleportSnapDistance
+            and elapsed <= SETTINGS.TeleportSnapWindow then
+            entry.teleportGraceUntil = now + SETTINGS.TeleportGracePeriod
+            entry.lastPosition = position
+            entry.lastSampleTime = now
+            entry.score, entry.reasons = 0, {}
+            entry.fastSamples, entry.walkSpeedSamples = 0, 0
+            return
+        end
+    end
+
+    -- Ignore movement samples briefly after a house/place teleport.
+    if now < entry.teleportGraceUntil then
+        entry.lastPosition = position
+        entry.lastSampleTime = now
+        entry.score, entry.reasons = 0, {}
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
         return
     end
 
     local reasons = {}
     local score = 0
-    entry.walkSpeedSamples = entry.walkSpeedSamples or 0
-    entry.largeMoveSamples = entry.largeMoveSamples or 0
 
-    -- Skate speed around 50 is ordinary in Brookhaven; only sustained WalkSpeed > 60 counts.
+    -- A normal Brookhaven skate can reach about 50; require a sustained
+    -- character WalkSpeed above 60 before adding any score.
     if humanoid.WalkSpeed > SETTINGS.UnusualWalkSpeed then
         entry.walkSpeedSamples += 1
     else
@@ -1084,14 +1136,13 @@ local function analyzePlayer(player, entry, now)
         table.insert(reasons, "WalkSpeed elevado e persistente")
     end
 
-    local position = root.Position
     if entry.lastPosition and entry.lastSampleTime then
         local elapsed = math.max(now - entry.lastSampleTime, 0.05)
         local delta = position - entry.lastPosition
         local horizontalDistance = Vector3.new(delta.X, 0, delta.Z).Magnitude
         local horizontalSpeed = horizontalDistance / elapsed
 
-        -- Normal skate movement (around 50) stays below this sustained-speed threshold.
+        -- Only sustained, on-ground, unseated movement is considered.
         if horizontalSpeed > SETTINGS.FastHorizontalSpeed then
             entry.fastSamples += 1
         else
@@ -1102,24 +1153,12 @@ local function analyzePlayer(player, entry, now)
             score += 35
             table.insert(reasons, "Deslocamento horizontal muito rápido e sustentado")
         end
-
-        -- One-off teleports/lag spikes are ignored; repeated large horizontal jumps are scored.
-        if horizontalDistance > SETTINGS.LargeDisplacement and elapsed < 1.0 then
-            entry.largeMoveSamples += 1
-        else
-            entry.largeMoveSamples = math.max(entry.largeMoveSamples - 1, 0)
-        end
-
-        if entry.largeMoveSamples >= 2 then
-            score += 30
-            table.insert(reasons, "Deslocamentos horizontais extremos repetidos")
-        end
     else
         entry.fastSamples = 0
-        entry.largeMoveSamples = 0
     end
 
-    -- Jump height is intentionally not scored: Brookhaven trampolines launch players normally.
+    -- Jump height is not scored: trampolines and airborne vehicle mechanics
+    -- are normal Brookhaven gameplay. Large position snaps are also never scored.
     entry.lastPosition = position
     entry.lastSampleTime = now
     entry.score = math.clamp(score, 0, 100)
