@@ -55,7 +55,7 @@ local COLORS = {
     Muted = Color3.fromRGB(143, 154, 174),
     Accent = Color3.fromRGB(102, 146, 255),
 
-    Normal = Color3.fromRGB(245, 247, 250),
+    Normal = Color3.fromRGB(75, 220, 130),
     Yellow = Color3.fromRGB(255, 205, 65),
     Orange = Color3.fromRGB(255, 137, 48),
     Red = Color3.fromRGB(255, 65, 76),
