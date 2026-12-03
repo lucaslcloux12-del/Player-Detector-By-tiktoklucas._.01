@@ -1363,7 +1363,7 @@ task.spawn(function()
     end
 end)
 
--- ESP render loop: updates tracers and keeps visuals in sync with the camera.
+-- Render loop: updates local FPS information.
 connect(RunService.RenderStepped, function(deltaTime)
     if not running then
         return
