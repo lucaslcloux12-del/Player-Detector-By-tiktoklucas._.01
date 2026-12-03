@@ -74,6 +74,7 @@ local latestReport = ""
 local reportEditing = false
 local main
 local mainScale
+local pageTitle, pageSubtitle
 local miniButton
 local pages = {}
 local navButtons = {}
@@ -483,10 +484,10 @@ addCorner(topbar, 11)
 addStroke(topbar, COLORS.Border, 0.35, 1)
 addGradient(topbar, Color3.fromRGB(39, 19, 30), COLORS.Panel, 0)
 
-local pageTitle = createText(topbar, "JOGADORES", UDim2.fromOffset(17, 8), UDim2.new(1, -120, 0, 25), {
+pageTitle = createText(topbar, "JOGADORES", UDim2.fromOffset(17, 8), UDim2.new(1, -120, 0, 25), {
     color = COLORS.GoldBright, textSize = 16, font = Enum.Font.GothamBlack,
 })
-local pageSubtitle = createText(topbar, "Análise dos jogadores presentes na sessão", UDim2.fromOffset(18, 33), UDim2.new(1, -125, 0, 17), {
+pageSubtitle = createText(topbar, "Análise dos jogadores presentes na sessão", UDim2.fromOffset(18, 33), UDim2.new(1, -125, 0, 17), {
     color = COLORS.Muted, textSize = 9, font = Enum.Font.Gotham,
 })
 
