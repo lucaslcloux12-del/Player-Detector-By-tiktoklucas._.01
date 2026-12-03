@@ -1,12 +1,12 @@
 # Player Detector By @tiktoklucas._.01
 
-**Version:** 2.0.5
+**Version:** 2.0.6
 
 A Roblox client-side player scanner and ESP. This project is independent from the ESP Props repository.
 
 ## Current version
 
-- **Version:** 2.0.4
+- **Version:** 2.0.6
 - **Main script:** PlayerDetector.lua
 
 ## Interface
@@ -14,10 +14,11 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 - Premium ruby red, gold, and black visual theme.
 - Left navigation rail with separate Players, Report, Monitor, Settings, and Credits pages.
 - Animated centered loading screen.
-- The logo slot uses the exact creator-supplied artwork through a Roblox image asset ID.
-- The image ID is configured in `LOGO_ASSET_ID` near the top of PlayerDetector.lua.
-- A GitHub/raw HTTP URL is not a valid Roblox ImageLabel asset, and this version does not display an invented shield/PD substitute when the ID is missing.
-- The Credits page reports when the Roblox image asset ID still needs to be configured.
+- The exact original gold/ruby Player Detector PNG is embedded as Base64 directly inside `PlayerDetector.lua`.
+- The script decodes the PNG, validates it, saves it locally through `writefile`, and registers it with `getcustomasset` or `getsynasset`, following the same workflow used by the separate ESP Props project.
+- No Roblox Creator Dashboard upload, manually copied asset ID, or separate image download is required.
+- The exact image is used in the sidebar, loading screen, footer and minimized floating button.
+- The Credits page displays the logo-loading result; the executor must expose `writefile` and `getcustomasset` or `getsynasset` for local image registration.
 - Creator avatar loaded from Roblox UserId `2219130160` and displayed with the Roblox username `LucaslcGamer12`.
 - Creator TikTok displayed as `@tiktoklucas._.01`.
 - Animated minimize-to-logo, restore, and close transitions.
@@ -63,7 +64,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 3. Execute it while inside a Roblox experience.
 4. Use the left sidebar to navigate between pages.
 
-The logo requires a Roblox image/decal asset ID. Upload the supplied PNG to your Roblox creator assets, copy its numeric asset ID, and place that ID in `LOGO_ASSET_ID` near the top of PlayerDetector.lua. The script then sets the sidebar, footer, loading screen and minimized button images to `rbxassetid://<ID>`. A normal GitHub URL cannot be used directly by Roblox ImageLabel. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
+The original PNG is already embedded in the Lua source. At startup, the script decodes and validates it, writes `PlayerDetectorByTikTokLucas_Logo_206.png` using the executor's `writefile` API, and obtains its local image URI using `getcustomasset` or `getsynasset`. No external image URL, Creator Dashboard upload, or manual asset ID is involved. If the executor lacks those local-asset APIs, the Credits page and log show the exact missing capability. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
 
 ## Detection limitations
 
