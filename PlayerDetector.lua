@@ -29,11 +29,10 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 
 local SETTINGS = {
     EspEnabled = true,
-    TracersEnabled = true,
     SampleInterval = 0.55,
     UiRefreshInterval = 1.25,
 
@@ -55,7 +54,7 @@ local COLORS = {
     Muted = Color3.fromRGB(143, 154, 174),
     Accent = Color3.fromRGB(102, 146, 255),
 
-    Normal = Color3.fromRGB(75, 220, 130),
+    Normal = Color3.fromRGB(0, 255, 105),
     Yellow = Color3.fromRGB(255, 205, 65),
     Orange = Color3.fromRGB(255, 137, 48),
     Red = Color3.fromRGB(255, 65, 76),
@@ -68,7 +67,6 @@ local connections = {}
 local entries = {}
 local logEntries = {}
 local espEnabled = SETTINGS.EspEnabled
-local tracersEnabled = SETTINGS.TracersEnabled
 local currentPage = "PLAYERS"
 local localMemoryText = "Indisponível"
 local localFpsText = "--"
@@ -180,6 +178,13 @@ if not uiParent then
     uiParent = CoreGui
 end
 
+pcall(function()
+    local oldInterface = uiParent:FindFirstChild("PlayerDetectorByTikTokLucas")
+    if oldInterface then
+        oldInterface:Destroy()
+    end
+end)
+
 local screenGui = make("ScreenGui", {
     Name = "PlayerDetectorByTikTokLucas",
     ResetOnSpawn = false,
@@ -196,14 +201,7 @@ if not parented then
     screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local tracerLayer = make("Frame", {
-    Name = "TracerLayer",
-    BackgroundTransparency = 1,
-    BorderSizePixel = 0,
-    Size = UDim2.fromScale(1, 1),
-    Position = UDim2.fromScale(0, 0),
-    ZIndex = 1,
-}, screenGui)
+
 
 local main = make("Frame", {
     Name = "Main",
@@ -322,19 +320,12 @@ local espButton = createButton(
     COLORS.Success
 )
 
-local tracerButton = createButton(
-    toolbar,
-    "TRACERS: ON",
-    UDim2.fromOffset(120, 0),
-    UDim2.fromOffset(124, 34),
-    Color3.fromRGB(32, 59, 53),
-    COLORS.Success
-)
+
 
 local scanButton = createButton(
     toolbar,
     "SCANNING: LIVE",
-    UDim2.fromOffset(252, 0),
+    UDim2.fromOffset(120, 0),
     UDim2.fromOffset(126, 34),
     COLORS.PanelLight,
     COLORS.Accent
@@ -659,19 +650,7 @@ for index, pageName in ipairs({ "PLAYERS", "LOGS", "MONITOR" }) do
     end)
 end
 
-local function makeTracer()
-    local line = make("Frame", {
-        Name = "PlayerTracer",
-        AnchorPoint = Vector2.new(0, 0.5),
-        Position = UDim2.fromOffset(0, 0),
-        Size = UDim2.fromOffset(0, 2),
-        BackgroundColor3 = COLORS.Normal,
-        BorderSizePixel = 0,
-        Visible = false,
-        ZIndex = 2,
-    }, tracerLayer)
-    return line
-end
+
 
 local function destroyCharacterVisuals(entry)
     if entry.highlight then
@@ -756,12 +735,6 @@ local function removeEntry(player)
 
     destroyCharacterVisuals(entry)
 
-    if entry.tracer then
-        pcall(function()
-            entry.tracer:Destroy()
-        end)
-    end
-
     entries[player] = nil
 end
 
@@ -779,7 +752,6 @@ local function setupPlayer(player)
         fastSamples = 0,
         serverConfirmed = false,
         confirmationReason = nil,
-        tracer = makeTracer(),
     }
 
     entries[player] = entry
@@ -902,51 +874,13 @@ local function updateEntryVisual(entry)
     end
 end
 
-local function updateTracer(entry, camera)
-    local line = entry.tracer
-    if not line then
-        return
-    end
 
-    if not tracersEnabled or not entry.player.Character then
-        line.Visible = false
-        return
-    end
-
-    local root = entry.player.Character:FindFirstChild("HumanoidRootPart")
-    if not root or not camera then
-        line.Visible = false
-        return
-    end
-
-    local projected, onScreen = camera:WorldToViewportPoint(root.Position)
-    if not onScreen or projected.Z <= 0 then
-        line.Visible = false
-        return
-    end
-
-    local viewport = camera.ViewportSize
-    local startX = viewport.X / 2
-    local startY = viewport.Y
-    local deltaX = projected.X - startX
-    local deltaY = projected.Y - startY
-    local length = math.sqrt(deltaX * deltaX + deltaY * deltaY)
-
-    line.Position = UDim2.fromOffset(startX, startY)
-    line.Size = UDim2.fromOffset(length, 2)
-    line.Rotation = math.deg(math.atan2(deltaY, deltaX))
-    line.BackgroundColor3 = getStateColor(entry)
-    line.Visible = true
-end
 
 local function updateEspButtons()
     espButton.Text = espEnabled and "ESP: ON" or "ESP: OFF"
     espButton.TextColor3 = espEnabled and COLORS.Success or COLORS.Muted
     espButton.BackgroundColor3 = espEnabled and Color3.fromRGB(32, 59, 53) or COLORS.PanelLight
 
-    tracerButton.Text = tracersEnabled and "TRACERS: ON" or "TRACERS: OFF"
-    tracerButton.TextColor3 = tracersEnabled and COLORS.Success or COLORS.Muted
-    tracerButton.BackgroundColor3 = tracersEnabled and Color3.fromRGB(32, 59, 53) or COLORS.PanelLight
 end
 
 local function updateStats()
@@ -1209,11 +1143,7 @@ connect(espButton.Activated, function()
     addLog("ESP " .. (espEnabled and "ativado" or "desativado") .. ".", "INFO")
 end)
 
-connect(tracerButton.Activated, function()
-    tracersEnabled = not tracersEnabled
-    updateEspButtons()
-    addLog("Tracers " .. (tracersEnabled and "ativados" or "desativados") .. ".", "INFO")
-end)
+
 
 connect(scanButton.Activated, function()
     addLog("Varredura manual solicitada.", "INFO")
@@ -1437,12 +1367,6 @@ end)
 connect(RunService.RenderStepped, function(deltaTime)
     if not running then
         return
-    end
-
-    local camera = workspace.CurrentCamera
-
-    for _, entry in pairs(entries) do
-        updateTracer(entry, camera)
     end
 
     if deltaTime > 0 then
