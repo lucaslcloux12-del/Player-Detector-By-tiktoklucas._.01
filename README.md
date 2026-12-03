@@ -4,7 +4,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 
 ## Current version
 
-- **Version:** 2.0.1
+- **Version:** 2.0.2
 - **Main script:** PlayerDetector.lua
 
 ## Interface
@@ -22,9 +22,10 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 
 - Lists players currently present in the session.
 - Uses Brookhaven-aware movement thresholds: ordinary skate speed around 50 is below the alert threshold.
-- Skips behavior scoring while a player is seated in a vehicle, and resets movement history on exit.
-- Does not score jump height, so trampoline launches are not treated as suspicious.
-- Requires repeated high-speed or extreme horizontal movement samples instead of flagging one sudden movement.
+- Skips behavior scoring while a player is seated in a car or aircraft, and resets movement history on exit.
+- Does not score jump height or airborne movement, so trampoline launches and flying-vehicle movement are not treated as suspicious.
+- Treats sudden position snaps as possible Brookhaven house/location teleports or lag corrections; it resets movement sampling and applies a short grace period instead of adding suspicion.
+- Requires repeated high-speed, on-ground, unseated movement samples instead of flagging one sudden movement.
 - Samples observable movement and Humanoid properties.
 - Updates the player list automatically.
 - Green: no unusual signal observed.
@@ -63,7 +64,7 @@ This is a **client-side heuristic tool**, not proof that a player is using an ex
 
 A client-side script cannot reliably identify another player's executor, enumerate private running scripts, read their console, or inspect their process memory. The memory and log panels refer only to data exposed to this local client.
 
-Vehicles, game-specific movement mechanics, latency, respawns, and legitimate teleports can produce unusual values. Scores can therefore produce false positives and should not be treated as definitive accusations. Vehicle filtering relies on the character Humanoid having a SeatPart; a custom vehicle system that does not seat the Humanoid may need a game-specific adjustment.
+Vehicles, game-specific movement mechanics, latency, respawns, and legitimate teleports can produce unusual values. Scores can therefore produce false positives and should not be treated as definitive accusations. Vehicle filtering relies on the character Humanoid having a SeatPart, and airborne movement is intentionally not scored to avoid false positives from flying vehicles and trampoline launches. This reduces false positives but can also miss some airborne movement exploits. A custom vehicle system that does not seat the Humanoid and keeps the character grounded may need a game-specific adjustment.
 
 Black / trusted confirmation is only available in a game that implements a server-side RemoteEvent named `PlayerDetectorServerConfirmed` and sends confirmations after authoritative server verification. Brookhaven does not provide this custom integration.
 
