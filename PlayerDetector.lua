@@ -24,11 +24,11 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.4"
+local VERSION = "2.0.5"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
-local LOGO_URL = "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/player-detector-logo.png"
+local LOGO_ASSET_ID = "" -- Cole aqui o ID da imagem enviada ao Roblox Creator Dashboard
 
 local SETTINGS = {
     EspEnabled = true,
@@ -250,12 +250,29 @@ local function createText(parent, text, position, size, options)
     }, parent)
 end
 
-local logoAssetId = nil
 local logoTargets = {}
+
+local function getLogoAssetUri()
+    local raw = tostring(LOGO_ASSET_ID or "")
+    if raw == "" then
+        return nil
+    end
+
+    if raw:match("^rbxassetid://%d+$") then
+        return raw
+    end
+
+    local numericId = raw:match("(%d+)")
+    if not numericId then
+        return nil
+    end
+
+    return "rbxassetid://" .. numericId
+end
 
 local function addLogoImage(parent, position, size, zIndex)
     local image = make("ImageLabel", {
-        Name = "PlayerDetectorLogoImage",
+        Name = "PlayerDetectorOriginalLogo",
         Position = position,
         Size = size,
         BackgroundTransparency = 1,
@@ -266,79 +283,15 @@ local function addLogoImage(parent, position, size, zIndex)
         ZIndex = zIndex or 21,
     }, parent)
 
-    local baseZ = zIndex or 21
-    local fallback = make("Frame", {
-        Name = "LogoFallback",
-        Position = position,
-        Size = size,
-        BackgroundColor3 = Color3.fromRGB(7, 6, 10),
-        BorderSizePixel = 0,
-        Visible = true,
-        ZIndex = baseZ,
-    }, parent)
-    addCorner(fallback, 8)
-    addStroke(fallback, COLORS.GoldBright, 0.1, 1.4)
-    addGradient(fallback, Color3.fromRGB(43, 13, 27), Color3.fromRGB(5, 5, 8), 135)
+    table.insert(logoTargets, image)
 
-    local width = math.max(size.X.Offset, 40)
-    local height = math.max(size.Y.Offset, 40)
-
-    local shieldTip = make("Frame", {
-        Position = UDim2.new(0.5, -math.floor(width * 0.19), 0.48, 0),
-        Size = UDim2.fromOffset(math.floor(width * 0.38), math.floor(height * 0.38)),
-        BackgroundColor3 = COLORS.Gold,
-        BorderSizePixel = 0,
-        Rotation = 45,
-        ZIndex = baseZ + 1,
-    }, fallback)
-    addStroke(shieldTip, COLORS.RubyBright, 0.1, 1)
-
-    local shield = make("Frame", {
-        Position = UDim2.new(0.16, 0, 0.20, 0),
-        Size = UDim2.new(0.68, 0, 0.58, 0),
-        BackgroundColor3 = Color3.fromRGB(17, 12, 18),
-        BorderSizePixel = 0,
-        ZIndex = baseZ + 2,
-    }, fallback)
-    addCorner(shield, 7)
-    addStroke(shield, COLORS.GoldBright, 0.05, 1.5)
-
-    local rubyInset = make("Frame", {
-        Position = UDim2.new(0.08, 0, 0.08, 0),
-        Size = UDim2.new(0.84, 0, 0.83, 0),
-        BackgroundColor3 = Color3.fromRGB(44, 9, 23),
-        BorderSizePixel = 0,
-        ZIndex = baseZ + 3,
-    }, shield)
-    addCorner(rubyInset, 5)
-    addStroke(rubyInset, COLORS.RubyBright, 0.22, 1)
-
-    for index = 1, 3 do
-        local crownPoint = make("Frame", {
-            Position = UDim2.new((index - 1) * 0.29 + 0.19, 0, 0.04, 0),
-            Size = UDim2.fromOffset(math.max(5, math.floor(width * 0.11)), math.max(5, math.floor(height * 0.11))),
-            BackgroundColor3 = COLORS.GoldBright,
-            BorderSizePixel = 0,
-            Rotation = 45,
-            ZIndex = baseZ + 4,
-        }, fallback)
-        addStroke(crownPoint, COLORS.Gold, 0.08, 1)
-    end
-
-    createText(rubyInset, "PD", UDim2.new(0, 0, 0.08, 0), UDim2.new(1, 0, 0.82, 0), {
-        color = COLORS.GoldBright,
-        textSize = math.max(14, math.floor(height * 0.34)),
-        font = Enum.Font.GothamBlack,
-        align = Enum.TextXAlignment.Center,
-        zIndex = baseZ + 5,
-    })
-    table.insert(logoTargets, { image = image, fallback = fallback })
-    if logoAssetId then
-        image.Image = logoAssetId
+    local logoUri = getLogoAssetUri()
+    if logoUri then
+        image.Image = logoUri
         image.Visible = true
-        fallback.Visible = false
     end
-    return image, fallback
+
+    return image
 end
 
 local function createLogo(parent, position, size, zIndex)
@@ -360,113 +313,6 @@ local function createLogo(parent, position, size, zIndex)
         (zIndex or 20) + 1
     )
     return logo
-end
-
-local logoLoadStatus = "PNG ainda não carregada"
-
-local function loadLogoAsset()
-    local env = _G
-    local assetLoader
-    local directUrlLoader
-    local fileWriter
-    local fileChecker
-    local fileReader
-    local httpRequester
-
-    pcall(function()
-        if type(getgenv) == "function" then
-            local executorEnv = getgenv()
-            if type(executorEnv) == "table" then
-                env = executorEnv
-            end
-        end
-
-        assetLoader = env.getcustomasset or env.getsynasset or getcustomasset or getsynasset
-        directUrlLoader = env.getcustomassetfromurl
-        fileWriter = env.writefile or writefile
-        fileChecker = env.isfile or isfile
-        fileReader = env.readfile or readfile
-
-        if type(env.request) == "function" then
-            httpRequester = env.request
-        elseif type(env.http_request) == "function" then
-            httpRequester = env.http_request
-        elseif type(env.syn) == "table" and type(env.syn.request) == "function" then
-            httpRequester = env.syn.request
-        end
-    end)
-
-    if type(directUrlLoader) == "function" then
-        local ok, directAsset = pcall(function()
-            return directUrlLoader(LOGO_URL)
-        end)
-        if ok and type(directAsset) == "string" and directAsset ~= "" then
-            logoLoadStatus = "PNG oficial carregada via URL"
-            return directAsset
-        end
-    end
-
-    if type(assetLoader) ~= "function" then
-        logoLoadStatus = "Executor não oferece getcustomasset/getsynasset"
-        return nil
-    end
-    if type(fileWriter) ~= "function" then
-        logoLoadStatus = "Executor não oferece writefile"
-        return nil
-    end
-
-    -- Versioned filename avoids reusing an older cached logo from previous releases.
-    local fileName = "PlayerDetectorByTikTokLucas_Logo_204.png"
-    local ok, result = pcall(function()
-        local exists = false
-        if type(fileChecker) == "function" then
-            pcall(function() exists = fileChecker(fileName) end)
-        end
-
-        if not exists then
-            local imageBytes
-
-            if type(httpRequester) == "function" then
-                local response = httpRequester({
-                    Url = LOGO_URL,
-                    Method = "GET",
-                })
-                if type(response) == "table" and (response.Success == true or response.StatusCode == 200) then
-                    imageBytes = response.Body
-                end
-            end
-
-            if type(imageBytes) ~= "string" or #imageBytes < 1000 then
-                imageBytes = game:HttpGet(LOGO_URL)
-            end
-
-            if type(imageBytes) ~= "string" or #imageBytes < 1000
-                or string.sub(imageBytes, 1, 4) ~= string.char(137) .. "PNG" then
-                error("Download da PNG inválido ou bloqueado.")
-            end
-
-            fileWriter(fileName, imageBytes)
-        elseif type(fileReader) == "function" then
-            local existingBytes = fileReader(fileName)
-            if type(existingBytes) ~= "string" or #existingBytes < 1000 then
-                error("PNG em cache está vazia ou inválida.")
-            end
-        end
-
-        local asset = assetLoader(fileName)
-        if type(asset) ~= "string" or asset == "" then
-            error("Executor não retornou um asset local válido.")
-        end
-        return asset
-    end)
-
-    if ok then
-        logoLoadStatus = "PNG oficial carregada"
-        return result
-    end
-
-    logoLoadStatus = "Falha no carregamento da PNG: " .. tostring(result)
-    return nil
 end
 
 -- UI container selection; no external assets are required for the logo.
@@ -1067,8 +913,8 @@ local copyTikTokButton = createButton(aboutPanel, "COPIAR LINK DO TIKTOK", UDim2
     background = Color3.fromRGB(63, 19, 35), textColor = Color3.fromRGB(255, 177, 188), stroke = COLORS.Ruby,
 })
 
-logoStatusLabel = createText(aboutPanel, "LOGO: VERIFICANDO SUPORTE DO EXECUTOR", UDim2.fromOffset(20, 362), UDim2.new(1, -40, 0, 18), {
-    color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold,
+logoStatusLabel = createText(aboutPanel, "LOGO: AGUARDANDO ID DE IMAGEM DO ROBLOX", UDim2.fromOffset(20, 362), UDim2.new(1, -40, 0, 18), {
+    color = COLORS.Yellow, textSize = 8, font = Enum.Font.GothamBold,
 })
 
 -- Footer.
@@ -1907,39 +1753,31 @@ setPage("PLAYERS")
 addLog(TITLE .. " v" .. VERSION .. " iniciado.", "INFO")
 refreshLogList()
 
--- Load the PNG into the executor asset cache where supported.
--- The built-in PD fallback stays visible if custom asset APIs are unavailable.
-task.spawn(function()
-    local asset = loadLogoAsset()
-    if not running then
-        return
-    end
+-- Use a Roblox image asset ID, not a plain GitHub URL.
+-- Roblox ImageLabel does not render arbitrary HTTP image URLs.
+do
+    local logoUri = getLogoAssetUri()
+    if logoUri then
+        for _, image in ipairs(logoTargets) do
+            if image and image.Parent then
+                image.Image = logoUri
+                image.Visible = true
+            end
+        end
 
-    if not asset then
         if logoStatusLabel and logoStatusLabel.Parent then
-            logoStatusLabel.Text = "LOGO: BRASÃO INTEGRADO - " .. logoLoadStatus
+            logoStatusLabel.Text = "LOGO: ASSET ROBLOX CONFIGURADO"
+            logoStatusLabel.TextColor3 = COLORS.Green
+        end
+        addLog("Logo Roblox configurada: " .. logoUri, "INFO")
+    else
+        if logoStatusLabel and logoStatusLabel.Parent then
+            logoStatusLabel.Text = "LOGO: FALTA O ID DA IMAGEM ORIGINAL NO ROBLOX"
             logoStatusLabel.TextColor3 = COLORS.Yellow
         end
-        addLog(logoLoadStatus .. "; brasão integrado mantido na interface.", "MessageWarning")
-        return
+        addLog("Logo original aguardando ID de imagem Roblox. Nenhum brasão alternativo será exibido.", "MessageWarning")
     end
-
-    logoAssetId = asset
-    for _, target in ipairs(logoTargets) do
-        if target.image and target.image.Parent then
-            target.image.Image = asset
-            target.image.Visible = true
-        end
-        if target.fallback and target.fallback.Parent then
-            target.fallback.Visible = false
-        end
-    end
-    if logoStatusLabel and logoStatusLabel.Parent then
-        logoStatusLabel.Text = "LOGO: PNG OFICIAL CARREGADA"
-        logoStatusLabel.TextColor3 = COLORS.Green
-    end
-    addLog("Logo oficial Player Detector carregada.", "INFO")
-end)
+end
 
 
 -- Loading reveal: show a centered animated intro, then fade into the dashboard.
