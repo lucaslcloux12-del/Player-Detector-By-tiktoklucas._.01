@@ -12,7 +12,7 @@ A standalone Roblox client-side player scanner and ESP. This repository is indep
 - **Player Scanner:** lists the other players currently present in the session.
 - **Behavior Detection:** assigns a suspicion score using observable character movement and humanoid properties.
 - **Color-coded ESP:**
-  - **White:** no unusual signal observed.
+  - **Green:** no unusual signal observed.
   - **Yellow:** a signal worth observing.
   - **Orange:** multiple or stronger unusual signals.
   - **Red:** a high behavior score.
