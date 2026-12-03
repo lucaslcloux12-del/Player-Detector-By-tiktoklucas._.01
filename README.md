@@ -1,5 +1,7 @@
 # Player Detector By @tiktoklucas._.01
 
+**Version:** 2.0.5
+
 A Roblox client-side player scanner and ESP. This project is independent from the ESP Props repository.
 
 ## Current version
@@ -12,14 +14,13 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 - Premium ruby red, gold, and black visual theme.
 - Left navigation rail with separate Players, Report, Monitor, Settings, and Credits pages.
 - Animated centered loading screen.
-- Custom in-script PD crest logo (no external image upload required).
+- The logo slot uses the exact creator-supplied artwork through a Roblox image asset ID.
+- The image ID is configured in `LOGO_ASSET_ID` near the top of PlayerDetector.lua.
+- A GitHub/raw HTTP URL is not a valid Roblox ImageLabel asset, and this version does not display an invented shield/PD substitute when the ID is missing.
+- The Credits page reports when the Roblox image asset ID still needs to be configured.
 - Creator avatar loaded from Roblox UserId `2219130160` and displayed with the Roblox username `LucaslcGamer12`.
 - Creator TikTok displayed as `@tiktoklucas._.01`.
 - Animated minimize-to-logo, restore, and close transitions.
-- The original crown/shield/PD PNG logo is downloaded from this repository and used in the sidebar, footer and floating minimized button when the executor supports custom image assets.
-- The logo loader checks getcustomasset, getsynasset, getcustomassetfromurl, writefile and available HTTP request helpers. Its versioned local filename avoids old image cache files.
-- When the executor does not support custom image assets, a more detailed built-in ruby/gold shield crest is drawn instead of a plain PD box.
-- The Credits page reports whether the PNG loaded or which executor capability is missing.
 - The minimized logo button can be dragged around the screen; dragging does not trigger restore.
 - Larger sidebar branding, clearer navigation typography, wider spacing, larger circular Roblox headshots and more readable player rows.
 - Draggable main window.
@@ -62,7 +63,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 3. Execute it while inside a Roblox experience.
 4. Use the left sidebar to navigate between pages.
 
-The script may use `gethui`, `setclipboard`, `writefile`, `getcustomasset`, `getsynasset`, `getcustomassetfromurl`, and HTTP request helpers when the execution environment provides them. Roblox `ImageLabel` cannot display an arbitrary GitHub HTTP URL directly: the executor must convert the PNG into a local asset. When that is unavailable, the script displays its built-in shield crest and exposes the logo loading status on the Credits page. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
+The logo requires a Roblox image/decal asset ID. Upload the supplied PNG to your Roblox creator assets, copy its numeric asset ID, and place that ID in `LOGO_ASSET_ID` near the top of PlayerDetector.lua. The script then sets the sidebar, footer, loading screen and minimized button images to `rbxassetid://<ID>`. A normal GitHub URL cannot be used directly by Roblox ImageLabel. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
 
 ## Detection limitations
 
