@@ -1415,7 +1415,6 @@ local function refreshPlayerList()
             color = color, textSize = 10, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Right, zIndex = 17,
         })
     end
-    end
 end
 
 local function refreshLogList()
