@@ -4,7 +4,7 @@ A standalone Roblox client-side player scanner and ESP. This repository is indep
 
 ## Current version
 
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 - **Main script:** PlayerDetector.lua
 
 ## Features
@@ -17,7 +17,6 @@ A standalone Roblox client-side player scanner and ESP. This repository is indep
   - **Orange:** multiple or stronger unusual signals.
   - **Red:** a high behavior score.
   - **Black:** reserved for a trusted server confirmation. The score alone never produces a black label.
-- **Tracers:** draws a line from the bottom-center of the screen to each visible player.
 - **Log Monitor:** displays messages exposed by this client's LogService.
 - **Memory Monitor:** displays memory metrics exposed for this local client, plus a local FPS estimate.
 - **Suspicion Report:** creates a text report and copies it when the runtime provides a clipboard function.
@@ -28,7 +27,7 @@ A standalone Roblox client-side player scanner and ESP. This repository is indep
 1. Open PlayerDetector.lua.
 2. Copy the complete file into your Roblox client-side Luau execution environment.
 3. Execute it while inside a Roblox experience.
-4. Use the top controls to toggle ESP and tracers, and use the tabs to view players, logs, and local monitoring.
+4. Use the top controls to toggle ESP and start a manual scan, and use the tabs to view players, logs, and local monitoring.
 
 The script uses Roblox client APIs and optionally uses gethui or setclipboard when those functions are provided by the execution environment. If they are unavailable, the UI falls back to PlayerGui and report copying is skipped.
 
