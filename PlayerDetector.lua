@@ -24,7 +24,7 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.6"
+local VERSION = "2.0.7"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
@@ -1266,6 +1266,8 @@ local function setupPlayer(player)
         walkSpeedSamples = 0,
         teleportGraceUntil = 0,
         serverConfirmed = false,
+        context = "ANALISANDO",
+        contextReason = "Aguardando identificação do movimento",
         confirmationReason = nil,
     }
     entries[player] = entry
@@ -1279,10 +1281,57 @@ local function setupPlayer(player)
     end
 end
 
+local function getMovementContext(player, character, humanoid)
+    -- Identify only contexts that can be recognized with reasonable confidence.
+    if humanoid.SeatPart then
+        return "VEÍCULO", "Movimento em assento/veículo; velocidade ignorada"
+    end
+
+    local function isSkateName(name)
+        local lowered = string.lower(name or "")
+        return lowered:find("skateboard", 1, true) ~= nil
+            or lowered:find("skate", 1, true) ~= nil
+    end
+
+    for _, container in ipairs({character, player:FindFirstChildOfClass("Backpack")}) do
+        if container then
+            for _, item in ipairs(container:GetChildren()) do
+                if item:IsA("Tool") and isSkateName(item.Name) then
+                    return "SKATE", "Skate detectado; velocidade ignorada"
+                end
+            end
+        end
+    end
+
+    local state = humanoid:GetState()
+    if humanoid.FloorMaterial == Enum.Material.Air
+        or state == Enum.HumanoidStateType.Jumping
+        or state == Enum.HumanoidStateType.Freefall
+        or state == Enum.HumanoidStateType.FallingDown
+        or state == Enum.HumanoidStateType.Physics then
+        return "AÉREO / SALTO", "Movimento aéreo ou salto; velocidade ignorada"
+    end
+
+    if state == Enum.HumanoidStateType.Swimming then
+        return "NADANDO", "Natação; velocidade ignorada"
+    elseif state == Enum.HumanoidStateType.Climbing then
+        return "ESCALANDO", "Escalada; velocidade ignorada"
+    elseif state ~= Enum.HumanoidStateType.Running
+        and state ~= Enum.HumanoidStateType.RunningNoPhysics
+        and state ~= Enum.HumanoidStateType.Landed
+        and state ~= Enum.HumanoidStateType.GettingUp
+        and state ~= Enum.HumanoidStateType.None then
+        return "INDEFINIDO", "Estado de movimento não reconhecido; análise suspensa"
+    end
+
+    return "A PÉ", "Movimento terrestre sem veículo ou skate reconhecido"
+end
+
 local function analyzePlayer(player, entry, now)
     local character = player.Character
     if not character then
         entry.score, entry.reasons = 0, {}
+        entry.context = "SEM PERSONAGEM"
         entry.lastPosition, entry.lastSampleTime = nil, nil
         entry.fastSamples, entry.walkSpeedSamples = 0, 0
         entry.teleportGraceUntil = 0
@@ -1293,48 +1342,21 @@ local function analyzePlayer(player, entry, now)
     local root = character:FindFirstChild("HumanoidRootPart")
     if not humanoid or not root or humanoid.Health <= 0 then
         entry.score, entry.reasons = 0, {}
+        entry.context = "INDEFINIDO"
         entry.lastPosition, entry.lastSampleTime = nil, nil
         entry.fastSamples, entry.walkSpeedSamples = 0, 0
         return
     end
 
-    -- A seated character may be in a normal car, skateboard-like vehicle,
-    -- aircraft, or another Brookhaven vehicle. Do not score its vehicle speed.
-    if humanoid.SeatPart ~= nil then
-        entry.score, entry.reasons = 0, {}
-        entry.lastPosition, entry.lastSampleTime = nil, nil
-        entry.fastSamples, entry.walkSpeedSamples = 0, 0
-        entry.teleportGraceUntil = 0
-        return
-    end
+    local context, contextReason = getMovementContext(player, character, humanoid)
+    entry.context = context
 
-    -- Trampolines and flying vehicles can leave a character airborne.
-    -- Do not use airborne movement as a speed/teleport signal.
-    local humanoidState = humanoid:GetState()
-    local airborne = humanoid.FloorMaterial == Enum.Material.Air
-        or humanoidState == Enum.HumanoidStateType.Jumping
-        or humanoidState == Enum.HumanoidStateType.Freefall
-        or humanoidState == Enum.HumanoidStateType.FallingDown
-        or humanoidState == Enum.HumanoidStateType.Physics
-
-    if airborne then
-        entry.score, entry.reasons = 0, {}
-        entry.lastPosition, entry.lastSampleTime = nil, nil
-        entry.fastSamples, entry.walkSpeedSamples = 0, 0
-        return
-    end
-
+    -- Brookhaven teleport pads/house teleport and replication corrections
+    -- are resets, not suspicious movement. Never award points for the snap.
     local position = root.Position
-    entry.fastSamples = entry.fastSamples or 0
-    entry.walkSpeedSamples = entry.walkSpeedSamples or 0
-    entry.teleportGraceUntil = entry.teleportGraceUntil or 0
-
-    -- Treat a sudden position snap as a possible Brookhaven house/location
-    -- teleport (or a replication/lag correction), not as proof of an exploit.
     if entry.lastPosition and entry.lastSampleTime then
         local elapsed = math.max(now - entry.lastSampleTime, 0.05)
         local displacement = (position - entry.lastPosition).Magnitude
-
         if displacement >= SETTINGS.TeleportSnapDistance
             and elapsed <= SETTINGS.TeleportSnapWindow then
             entry.teleportGraceUntil = now + SETTINGS.TeleportGracePeriod
@@ -1342,24 +1364,36 @@ local function analyzePlayer(player, entry, now)
             entry.lastSampleTime = now
             entry.score, entry.reasons = 0, {}
             entry.fastSamples, entry.walkSpeedSamples = 0, 0
+            entry.context = "TELEPORTE / REPOSICIONAMENTO"
             return
         end
     end
 
-    -- Ignore movement samples briefly after a house/place teleport.
-    if now < entry.teleportGraceUntil then
+    if now < (entry.teleportGraceUntil or 0) then
         entry.lastPosition = position
         entry.lastSampleTime = now
         entry.score, entry.reasons = 0, {}
         entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        entry.context = "PÓS-TELEPORTE"
+        return
+    end
+
+    -- Only score on-foot movement. Vehicle, skateboard, airborne, swimming,
+    -- climbing and unknown states are explicitly excluded from speed scoring.
+    if context ~= "A PÉ" then
+        entry.lastPosition = position
+        entry.lastSampleTime = now
+        entry.score, entry.reasons = 0, {}
+        entry.fastSamples, entry.walkSpeedSamples = 0, 0
+        entry.contextReason = contextReason
         return
     end
 
     local reasons = {}
     local score = 0
+    entry.fastSamples = entry.fastSamples or 0
+    entry.walkSpeedSamples = entry.walkSpeedSamples or 0
 
-    -- A normal Brookhaven skate can reach about 50; require a sustained
-    -- character WalkSpeed above 60 before adding any score.
     if humanoid.WalkSpeed > SETTINGS.UnusualWalkSpeed then
         entry.walkSpeedSamples += 1
     else
@@ -1368,7 +1402,7 @@ local function analyzePlayer(player, entry, now)
 
     if entry.walkSpeedSamples >= 2 then
         score += 30
-        table.insert(reasons, "WalkSpeed elevado e persistente")
+        table.insert(reasons, "WalkSpeed elevado persistente enquanto a pé")
     end
 
     if entry.lastPosition and entry.lastSampleTime then
@@ -1377,7 +1411,6 @@ local function analyzePlayer(player, entry, now)
         local horizontalDistance = Vector3.new(delta.X, 0, delta.Z).Magnitude
         local horizontalSpeed = horizontalDistance / elapsed
 
-        -- Only sustained, on-ground, unseated movement is considered.
         if horizontalSpeed > SETTINGS.FastHorizontalSpeed then
             entry.fastSamples += 1
         else
@@ -1386,16 +1419,15 @@ local function analyzePlayer(player, entry, now)
 
         if entry.fastSamples >= 2 then
             score += 35
-            table.insert(reasons, "Deslocamento horizontal muito rápido e sustentado")
+            table.insert(reasons, "Deslocamento horizontal muito rápido enquanto a pé")
         end
     else
         entry.fastSamples = 0
     end
 
-    -- Jump height is not scored: trampolines and airborne vehicle mechanics
-    -- are normal Brookhaven gameplay. Large position snaps are also never scored.
     entry.lastPosition = position
     entry.lastSampleTime = now
+    entry.contextReason = contextReason
     entry.score = math.clamp(score, 0, 100)
     entry.reasons = reasons
 end
@@ -1511,7 +1543,7 @@ local function refreshPlayerList()
         createText(row, entry.player.DisplayName, UDim2.fromOffset(64, 5), UDim2.new(0.48, -65, 0, 21), {
             color = COLORS.Text, textSize = 13, font = Enum.Font.GothamBold, truncate = true, zIndex = 17,
         })
-        createText(row, "@" .. entry.player.Name .. "  |  " .. getReasons(entry), UDim2.fromOffset(64, 29), UDim2.new(0.62, -65, 0, 17), {
+        createText(row, "@" .. entry.player.Name .. "  |  " .. (entry.context or "INDEFINIDO") .. "  |  " .. getReasons(entry), UDim2.fromOffset(64, 29), UDim2.new(0.62, -65, 0, 17), {
             color = COLORS.Muted, textSize = 10, truncate = true, zIndex = 17,
         })
 
@@ -1603,9 +1635,10 @@ local function buildReport()
 
     for _, entry in ipairs(sorted) do
         table.insert(lines, string.format(
-            "- %s (@%s) | %s | Score %d/100 | %s",
+            "- %s (@%s) | Contexto: %s | %s | Score %d/100 | %s",
             entry.player.DisplayName,
             entry.player.Name,
+            entry.context or "INDEFINIDO",
             getState(entry),
             entry.score,
             getReasons(entry)
@@ -1614,6 +1647,7 @@ local function buildReport()
 
     table.insert(lines, "")
     table.insert(lines, "NOTA: classificação comportamental não comprova uso de executor ou script.")
+    table.insert(lines, "O analisador só pontua movimento terrestre identificado como a pé; veículos, skate reconhecido, saltos, natação, escalada, estados desconhecidos e teletransportes são excluídos.")
     table.insert(lines, "O cliente não consegue ler o console, a memória ou os scripts privados de outros jogadores.")
     return table.concat(lines, "\n")
 end
