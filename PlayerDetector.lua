@@ -24,11 +24,11 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.5"
+local VERSION = "2.0.6"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
-local LOGO_ASSET_ID = "" -- Cole aqui o ID da imagem enviada ao Roblox Creator Dashboard
+local LOGO_PATH = "PlayerDetectorByTikTokLucas_Logo_206.png"
 
 local SETTINGS = {
     EspEnabled = true,
@@ -250,25 +250,216 @@ local function createText(parent, text, position, size, options)
     }, parent)
 end
 
-local logoTargets = {}
+local LOGO_LOAD_STATUS = "Preparando imagem original"
 
-local function getLogoAssetUri()
-    local raw = tostring(LOGO_ASSET_ID or "")
-    if raw == "" then
-        return nil
+local LOGO_PART_URLS = {
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-01.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-02.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-03.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-03b.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-04.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-05.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-06.txt?v=2.0.6",
+    "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/logo-b64-07.txt?v=2.0.6",
+}
+
+local function resolveExecutorAPI(name)
+    local environment = {}
+
+    if type(getgenv) == "function" then
+        local ok, value = pcall(getgenv)
+        if ok and type(value) == "table" then
+            environment = value
+        end
     end
 
-    if raw:match("^rbxassetid://%d+$") then
-        return raw
+    local candidate = environment[name]
+    if type(candidate) == "function" then
+        return candidate
     end
 
-    local numericId = raw:match("(%d+)")
-    if not numericId then
-        return nil
+    local currentEnvironment = nil
+    if type(getfenv) == "function" then
+        local ok, value = pcall(getfenv)
+        if ok and type(value) == "table" then
+            currentEnvironment = value
+        end
     end
 
-    return "rbxassetid://" .. numericId
+    candidate = currentEnvironment and currentEnvironment[name]
+    if type(candidate) == "function" then
+        return candidate
+    end
+
+    candidate = _G and _G[name]
+    if type(candidate) == "function" then
+        return candidate
+    end
+
+    local synTable = environment.syn
+        or (currentEnvironment and currentEnvironment.syn)
+        or (_G and _G.syn)
+    if type(synTable) == "table" then
+        candidate = synTable[name]
+        if type(candidate) == "function" then
+            return candidate
+        end
+
+        if name == "getsynasset" and type(synTable.getcustomasset) == "function" then
+            return synTable.getcustomasset
+        end
+    end
+
+    return nil
 end
+
+local function decodeLogoBase64(data)
+    local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    local values = {}
+    for index = 1, #alphabet do
+        values[string.sub(alphabet, index, index)] = index - 1
+    end
+
+    local output = {}
+    local buffer = 0
+    local bitCount = 0
+
+    for index = 1, #data do
+        local character = string.sub(data, index, index)
+        if character == "=" then
+            break
+        end
+
+        local value = values[character]
+        if value ~= nil then
+            buffer = buffer * 64 + value
+            bitCount = bitCount + 6
+
+            if bitCount >= 8 then
+                bitCount = bitCount - 8
+                local byte = math.floor(buffer / (2 ^ bitCount)) % 256
+                output[#output + 1] = string.char(byte)
+                buffer = buffer % (2 ^ bitCount)
+            end
+        end
+    end
+
+    return table.concat(output)
+end
+
+local function isPNG(data)
+    if type(data) ~= "string" or #data < 1000 then
+        return false
+    end
+
+    local hasSignature = string.sub(data, 1, 8)
+        == string.char(137, 80, 78, 71, 13, 10, 26, 10)
+    local hasEndChunk = string.sub(data, -12, -9) == string.char(0, 0, 0, 0)
+        and string.sub(data, -8, -5) == "IEND"
+
+    return hasSignature and hasEndChunk
+end
+
+local function fetchLogoBase64()
+    local pieces = {}
+
+    for index, url in ipairs(LOGO_PART_URLS) do
+        local ok, content = pcall(function()
+            return game:HttpGet(url)
+        end)
+
+        if not ok or type(content) ~= "string" or #content < 100 then
+            error("não foi possível buscar o bloco " .. tostring(index))
+        end
+
+        pieces[index] = string.gsub(content, "%s+", "")
+    end
+
+    return table.concat(pieces)
+end
+
+local function loadLogoImage()
+    local writeFile = resolveExecutorAPI("writefile")
+    local readFile = resolveExecutorAPI("readfile")
+    local isFile = resolveExecutorAPI("isfile")
+    local assetGetter = resolveExecutorAPI("getcustomasset")
+        or resolveExecutorAPI("getsynasset")
+
+    if type(writeFile) ~= "function" then
+        LOGO_LOAD_STATUS = "Executor sem writefile"
+        warn("[Player Detector] Logo PNG: este executor não disponibiliza writefile.")
+        return nil
+    end
+
+    if type(assetGetter) ~= "function" then
+        LOGO_LOAD_STATUS = "Executor sem getcustomasset/getsynasset"
+        warn("[Player Detector] Logo PNG: este executor não disponibiliza getcustomasset/getsynasset.")
+        return nil
+    end
+
+    local pngBytes = nil
+    if type(isFile) == "function" and type(readFile) == "function" then
+        local checkOk, exists = pcall(isFile, LOGO_PATH)
+        if checkOk and exists then
+            local readOk, savedBytes = pcall(readFile, LOGO_PATH)
+            if readOk and isPNG(savedBytes) then
+                pngBytes = savedBytes
+            end
+        end
+    end
+
+    if not pngBytes then
+        local encodedOk, encodedOrError = pcall(fetchLogoBase64)
+        if not encodedOk then
+            LOGO_LOAD_STATUS = "Falha ao buscar dados da logo: " .. tostring(encodedOrError)
+            warn("[Player Detector] " .. LOGO_LOAD_STATUS)
+            return nil
+        end
+
+        local decodeOk, decoded = pcall(decodeLogoBase64, encodedOrError)
+        if not decodeOk or not isPNG(decoded) then
+            LOGO_LOAD_STATUS = "PNG embutida/remota inválida"
+            warn("[Player Detector] Os dados da PNG não passaram na validação.")
+            return nil
+        end
+        pngBytes = decoded
+    end
+
+    if not isPNG(pngBytes) then
+        LOGO_LOAD_STATUS = "PNG inválida"
+        warn("[Player Detector] A PNG original não passou na validação.")
+        return nil
+    end
+
+    local writeOk, writeError = pcall(writeFile, LOGO_PATH, pngBytes)
+    if not writeOk then
+        LOGO_LOAD_STATUS = "Falha ao gravar PNG: " .. tostring(writeError)
+        warn("[Player Detector] Não foi possível gravar a PNG: " .. tostring(writeError))
+        return nil
+    end
+
+    if type(readFile) == "function" then
+        local readOk, savedBytes = pcall(readFile, LOGO_PATH)
+        if not readOk or not isPNG(savedBytes) then
+            LOGO_LOAD_STATUS = "PNG gravada, mas não pôde ser validada"
+            warn("[Player Detector] O arquivo gravado não passou na validação.")
+            return nil
+        end
+    end
+
+    local assetOk, assetId = pcall(assetGetter, LOGO_PATH)
+    if not assetOk or type(assetId) ~= "string" or assetId == "" then
+        LOGO_LOAD_STATUS = "Executor não registrou a PNG: " .. tostring(assetId)
+        warn("[Player Detector] Falha ao registrar PNG: " .. tostring(assetId))
+        return nil
+    end
+
+    LOGO_LOAD_STATUS = "PNG original carregada como asset local"
+    print("[Player Detector] Logo original carregada como asset local.")
+    return assetId
+end
+
+local LOGO_IMAGE = loadLogoImage()
 
 local function addLogoImage(parent, position, size, zIndex)
     local image = make("ImageLabel", {
@@ -277,18 +468,18 @@ local function addLogoImage(parent, position, size, zIndex)
         Size = size,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Image = "",
+        Image = LOGO_IMAGE or "",
         ScaleType = Enum.ScaleType.Fit,
-        Visible = false,
+        ImageTransparency = 0,
+        ImageColor3 = Color3.new(1, 1, 1),
+        Visible = LOGO_IMAGE ~= nil,
         ZIndex = zIndex or 21,
     }, parent)
 
-    table.insert(logoTargets, image)
-
-    local logoUri = getLogoAssetUri()
-    if logoUri then
-        image.Image = logoUri
-        image.Visible = true
+    if LOGO_IMAGE then
+        pcall(function()
+            game:GetService("ContentProvider"):PreloadAsync({image})
+        end)
     end
 
     return image
@@ -314,6 +505,7 @@ local function createLogo(parent, position, size, zIndex)
     )
     return logo
 end
+
 
 -- UI container selection; no external assets are required for the logo.
 local uiParent
@@ -913,9 +1105,17 @@ local copyTikTokButton = createButton(aboutPanel, "COPIAR LINK DO TIKTOK", UDim2
     background = Color3.fromRGB(63, 19, 35), textColor = Color3.fromRGB(255, 177, 188), stroke = COLORS.Ruby,
 })
 
-logoStatusLabel = createText(aboutPanel, "LOGO: AGUARDANDO ID DE IMAGEM DO ROBLOX", UDim2.fromOffset(20, 362), UDim2.new(1, -40, 0, 18), {
-    color = COLORS.Yellow, textSize = 8, font = Enum.Font.GothamBold,
-})
+logoStatusLabel = createText(
+    aboutPanel,
+    LOGO_IMAGE and "LOGO: IMAGEM ORIGINAL CARREGADA" or ("LOGO: " .. LOGO_LOAD_STATUS),
+    UDim2.fromOffset(20, 362),
+    UDim2.new(1, -40, 0, 18),
+    {
+        color = LOGO_IMAGE and COLORS.Green or COLORS.Yellow,
+        textSize = 8,
+        font = Enum.Font.GothamBold,
+    }
+)
 
 -- Footer.
 local footer = make("Frame", {
@@ -1755,28 +1955,18 @@ refreshLogList()
 
 -- Use a Roblox image asset ID, not a plain GitHub URL.
 -- Roblox ImageLabel does not render arbitrary HTTP image URLs.
-do
-    local logoUri = getLogoAssetUri()
-    if logoUri then
-        for _, image in ipairs(logoTargets) do
-            if image and image.Parent then
-                image.Image = logoUri
-                image.Visible = true
-            end
-        end
-
-        if logoStatusLabel and logoStatusLabel.Parent then
-            logoStatusLabel.Text = "LOGO: ASSET ROBLOX CONFIGURADO"
-            logoStatusLabel.TextColor3 = COLORS.Green
-        end
-        addLog("Logo Roblox configurada: " .. logoUri, "INFO")
-    else
-        if logoStatusLabel and logoStatusLabel.Parent then
-            logoStatusLabel.Text = "LOGO: FALTA O ID DA IMAGEM ORIGINAL NO ROBLOX"
-            logoStatusLabel.TextColor3 = COLORS.Yellow
-        end
-        addLog("Logo original aguardando ID de imagem Roblox. Nenhum brasão alternativo será exibido.", "MessageWarning")
+if LOGO_IMAGE then
+    if logoStatusLabel and logoStatusLabel.Parent then
+        logoStatusLabel.Text = "LOGO: IMAGEM ORIGINAL CARREGADA"
+        logoStatusLabel.TextColor3 = COLORS.Green
     end
+    addLog("Logo original carregada como asset local.", "INFO")
+else
+    if logoStatusLabel and logoStatusLabel.Parent then
+        logoStatusLabel.Text = "LOGO: " .. LOGO_LOAD_STATUS
+        logoStatusLabel.TextColor3 = COLORS.Yellow
+    end
+    addLog("Logo original não carregada: " .. LOGO_LOAD_STATUS, "MessageWarning")
 end
 
 
