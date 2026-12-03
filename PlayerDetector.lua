@@ -1,6 +1,6 @@
 --[[
     Player Detector By @tiktoklucas._.01
-    Version: 2.0.0
+    Version: 2.0.5
 
     Client-side player scanner and ESP.
     This script does not inspect other players' private client memory,
