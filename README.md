@@ -4,7 +4,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 
 ## Current version
 
-- **Version:** 2.0.2
+- **Version:** 2.0.3
 - **Main script:** PlayerDetector.lua
 
 ## Interface
@@ -16,6 +16,9 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 - Creator avatar loaded from Roblox UserId `2219130160` and displayed with the Roblox username `LucaslcGamer12`.
 - Creator TikTok displayed as `@tiktoklucas._.01`.
 - Animated minimize-to-logo, restore, and close transitions.
+- The original crown/shield/PD PNG logo is loaded from this repository and used in the sidebar, footer and floating minimized button when the executor supports custom image assets.
+- The minimized logo button can be dragged around the screen; its restore click is suppressed after a drag.
+- Circular Roblox headshot thumbnails and larger, clearer player rows.
 - Draggable main window.
 
 ## Player scanner and ESP
@@ -56,7 +59,7 @@ A Roblox client-side player scanner and ESP. This project is independent from th
 3. Execute it while inside a Roblox experience.
 4. Use the left sidebar to navigate between pages.
 
-The script may use `gethui` and `setclipboard` when the execution environment provides them. The logo is drawn with Roblox UI elements; the creator profile image uses Roblox's `rbxthumb://` avatar thumbnail URI.
+The script may use `gethui`, `setclipboard`, `writefile`, `getcustomasset` or `getsynasset` when the execution environment provides them. The official PNG logo is downloaded from this repository into the executor asset cache when those APIs are available; otherwise a built-in PD fallback emblem is used. Player and creator profile images use Roblox `rbxthumb://` avatar thumbnail URIs.
 
 ## Detection limitations
 
