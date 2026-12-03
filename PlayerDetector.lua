@@ -24,10 +24,11 @@ if not LocalPlayer then
 end
 
 local TITLE = "Player Detector By @tiktoklucas._.01"
-local VERSION = "2.0.2"
+local VERSION = "2.0.3"
 local ROBLOX_USERNAME = "LucaslcGamer12"
 local ROBLOX_USER_ID = 2219130160
 local TIKTOK_USERNAME = "@tiktoklucas._.01"
+local LOGO_URL = "https://raw.githubusercontent.com/lucaslcloux12-del/Player-Detector-By-tiktoklucas._.01/main/assets/player-detector-logo.png"
 
 local SETTINGS = {
     EspEnabled = true,
@@ -248,6 +249,62 @@ local function createText(parent, text, position, size, options)
     }, parent)
 end
 
+local logoAssetId = nil
+local logoTargets = {}
+
+local function addLogoImage(parent, position, size, zIndex)
+    local image = make("ImageLabel", {
+        Name = "PlayerDetectorLogoImage",
+        Position = position,
+        Size = size,
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Image = "",
+        ScaleType = Enum.ScaleType.Fit,
+        Visible = false,
+        ZIndex = zIndex or 21,
+    }, parent)
+
+    local fallback = make("Frame", {
+        Name = "LogoFallback",
+        Position = position,
+        Size = size,
+        BackgroundColor3 = COLORS.Background,
+        BorderSizePixel = 0,
+        Visible = true,
+        ZIndex = zIndex or 21,
+    }, parent)
+    addCorner(fallback, 8)
+    addStroke(fallback, COLORS.Gold, 0.2, 1)
+    addGradient(fallback, Color3.fromRGB(40, 17, 27), COLORS.Background, 135)
+
+    local diamond = make("Frame", {
+        Position = UDim2.new(0.5, -4, 0.12, 0),
+        Size = UDim2.fromOffset(8, 8),
+        BackgroundColor3 = COLORS.RubyBright,
+        BorderSizePixel = 0,
+        Rotation = 45,
+        ZIndex = (zIndex or 21) + 1,
+    }, fallback)
+    addStroke(diamond, COLORS.Gold, 0.15, 1)
+
+    createText(fallback, "PD", UDim2.new(0, 0, 0.27, 0), UDim2.new(1, 0, 0.55, 0), {
+        color = COLORS.GoldBright,
+        textSize = math.max(12, math.floor(size.Y.Offset * 0.34)),
+        font = Enum.Font.GothamBlack,
+        align = Enum.TextXAlignment.Center,
+        zIndex = (zIndex or 21) + 1,
+    })
+
+    table.insert(logoTargets, { image = image, fallback = fallback })
+    if logoAssetId then
+        image.Image = logoAssetId
+        image.Visible = true
+        fallback.Visible = false
+    end
+    return image, fallback
+end
+
 local function createLogo(parent, position, size, zIndex)
     local logo = make("Frame", {
         Position = position,
@@ -260,30 +317,52 @@ local function createLogo(parent, position, size, zIndex)
     addStroke(logo, COLORS.Gold, 0.08, 1.5)
     addGradient(logo, Color3.fromRGB(31, 18, 23), Color3.fromRGB(7, 7, 11), 135)
 
-    createText(logo, "♛", UDim2.new(0, 0, 0, 1), UDim2.new(1, 0, 0.42, 0), {
-        color = COLORS.GoldBright,
-        textSize = math.floor(size.Y.Offset * 0.30),
-        font = Enum.Font.GothamBlack,
-        align = Enum.TextXAlignment.Center,
-        zIndex = (zIndex or 20) + 1,
-    })
-
-    createText(logo, "PD", UDim2.new(0, 0, 0.36, 0), UDim2.new(1, 0, 0.54, 0), {
-        color = COLORS.Text,
-        textSize = math.floor(size.Y.Offset * 0.31),
-        font = Enum.Font.GothamBlack,
-        align = Enum.TextXAlignment.Center,
-        zIndex = (zIndex or 20) + 1,
-    })
-
-    make("Frame", {
-        Position = UDim2.new(0.22, 0, 0.89, 0),
-        Size = UDim2.new(0.56, 0, 0, 2),
-        BackgroundColor3 = COLORS.RubyBright,
-        BorderSizePixel = 0,
-        ZIndex = (zIndex or 20) + 1,
-    }, logo)
+    addLogoImage(
+        logo,
+        UDim2.fromOffset(3, 3),
+        UDim2.new(1, -6, 1, -6),
+        (zIndex or 20) + 1
+    )
     return logo
+end
+
+local function loadLogoAsset()
+    local assetLoader
+    local fileWriter
+    local fileChecker
+
+    pcall(function()
+        assetLoader = getcustomasset or getsynasset
+        fileWriter = writefile
+        fileChecker = isfile
+    end)
+
+    if type(assetLoader) ~= "function" or type(fileWriter) ~= "function" then
+        return nil
+    end
+
+    local fileName = "PlayerDetectorByTikTokLucas_Logo.png"
+    local success, asset = pcall(function()
+        local exists = false
+        if type(fileChecker) == "function" then
+            pcall(function() exists = fileChecker(fileName) end)
+        end
+
+        if not exists then
+            local imageBytes = game:HttpGet(LOGO_URL)
+            if type(imageBytes) ~= "string" or #imageBytes < 1000 then
+                error("Logo download returned an invalid image.")
+            end
+            fileWriter(fileName, imageBytes)
+        end
+
+        return assetLoader(fileName)
+    end)
+
+    if success then
+        return asset
+    end
+    return nil
 end
 
 -- UI container selection; no external assets are required for the logo.
@@ -345,18 +424,18 @@ local sidebar = make("Frame", {
 }, main)
 addStroke(sidebar, COLORS.Border, 0.6, 1)
 
-createLogo(sidebar, UDim2.fromOffset(17, 18), UDim2.fromOffset(56, 56), 15)
-createText(sidebar, "PLAYER", UDim2.fromOffset(82, 20), UDim2.fromOffset(96, 21), {
+createLogo(sidebar, UDim2.fromOffset(14, 14), UDim2.fromOffset(64, 64), 15)
+createText(sidebar, "PLAYER", UDim2.fromOffset(87, 18), UDim2.fromOffset(97, 22), {
     color = COLORS.GoldBright, textSize = 14, font = Enum.Font.GothamBlack,
 })
-createText(sidebar, "DETECTOR", UDim2.fromOffset(82, 39), UDim2.fromOffset(96, 18), {
+createText(sidebar, "DETECTOR", UDim2.fromOffset(87, 41), UDim2.fromOffset(97, 20), {
     color = COLORS.Text, textSize = 12, font = Enum.Font.GothamBold,
 })
-createText(sidebar, "BY @TIKTOKLUCAS._.01", UDim2.fromOffset(18, 86), UDim2.fromOffset(155, 14), {
+createText(sidebar, "BY @TIKTOKLUCAS._.01", UDim2.fromOffset(18, 88), UDim2.fromOffset(155, 15), {
     color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold,
 })
 make("Frame", {
-    Position = UDim2.fromOffset(16, 108),
+    Position = UDim2.fromOffset(16, 112),
     Size = UDim2.new(1, -32, 0, 1),
     BackgroundColor3 = COLORS.Border,
     BackgroundTransparency = 0.3,
@@ -400,8 +479,8 @@ end
 for index, spec in ipairs(navSpecs) do
     local button = make("TextButton", {
         Name = "Nav_" .. spec.key,
-        Position = UDim2.fromOffset(12, 126 + (index - 1) * 52),
-        Size = UDim2.fromOffset(166, 44),
+        Position = UDim2.fromOffset(12, 130 + (index - 1) * 54),
+        Size = UDim2.fromOffset(166, 46),
         BackgroundColor3 = COLORS.Sidebar,
         BorderSizePixel = 0,
         AutoButtonColor = false,
@@ -490,7 +569,7 @@ addStroke(topbar, COLORS.Border, 0.35, 1)
 addGradient(topbar, Color3.fromRGB(39, 19, 30), COLORS.Panel, 0)
 
 pageTitle = createText(topbar, "JOGADORES", UDim2.fromOffset(17, 8), UDim2.new(1, -120, 0, 25), {
-    color = COLORS.GoldBright, textSize = 16, font = Enum.Font.GothamBlack,
+    color = COLORS.GoldBright, textSize = 18, font = Enum.Font.GothamBlack,
 })
 pageSubtitle = createText(topbar, "Análise dos jogadores presentes na sessão", UDim2.fromOffset(18, 33), UDim2.new(1, -125, 0, 17), {
     color = COLORS.Muted, textSize = 9, font = Enum.Font.Gotham,
@@ -577,10 +656,31 @@ addCorner(playerPanel, 11)
 addStroke(playerPanel, COLORS.Border, 0.35, 1)
 
 createText(playerPanel, "JOGADORES NA SESSÃO", UDim2.fromOffset(14, 9), UDim2.new(1, -28, 0, 19), {
-    color = COLORS.GoldBright, textSize = 10, font = Enum.Font.GothamBlack, zIndex = 16,
+    color = COLORS.GoldBright, textSize = 11, font = Enum.Font.GothamBlack, zIndex = 16,
 })
-createText(playerPanel, "Atualização automática • sinais de comportamento observáveis", UDim2.fromOffset(14, 28), UDim2.new(1, -28, 0, 15), {
-    color = COLORS.Muted, textSize = 8, zIndex = 16,
+createText(playerPanel, "Atualização automática • sinais de comportamento observáveis", UDim2.fromOffset(14, 28), UDim2.new(1, -120, 0, 15), {
+    color = COLORS.Muted, textSize = 9, zIndex = 16,
+})
+
+local liveBadge = make("Frame", {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -12, 0, 8),
+    Size = UDim2.fromOffset(94, 24),
+    BackgroundColor3 = Color3.fromRGB(18, 39, 29),
+    BorderSizePixel = 0,
+    ZIndex = 16,
+}, playerPanel)
+addCorner(liveBadge, 12)
+local liveDot = make("Frame", {
+    Position = UDim2.fromOffset(9, 8),
+    Size = UDim2.fromOffset(7, 7),
+    BackgroundColor3 = COLORS.Green,
+    BorderSizePixel = 0,
+    ZIndex = 17,
+}, liveBadge)
+addCorner(liveDot, 4)
+createText(liveBadge, "EM TEMPO REAL", UDim2.fromOffset(22, 0), UDim2.new(1, -25, 1, 0), {
+    color = COLORS.Green, textSize = 7, font = Enum.Font.GothamBlack, zIndex = 17,
 })
 
 playerScroll = make("ScrollingFrame", {
@@ -868,9 +968,7 @@ local footer = make("Frame", {
 }, main)
 addCorner(footer, 8)
 addStroke(footer, COLORS.Border, 0.55, 1)
-createText(footer, "♛", UDim2.fromOffset(10, 0), UDim2.fromOffset(20, 29), {
-    color = COLORS.GoldBright, textSize = 14, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center,
-})
+addLogoImage(footer, UDim2.fromOffset(8, 4), UDim2.fromOffset(21, 21), 16)
 createText(footer, TITLE .. "   •   Desenvolvido por " .. ROBLOX_USERNAME, UDim2.fromOffset(35, 0), UDim2.new(1, -45, 1, 0), {
     color = COLORS.Muted, textSize = 8, font = Enum.Font.GothamBold,
 })
@@ -878,9 +976,9 @@ createText(footer, TITLE .. "   •   Desenvolvido por " .. ROBLOX_USERNAME, UDi
 -- Minimized state: a single branded logo button.
 miniButton = make("TextButton", {
     Name = "MiniLogo",
-    AnchorPoint = Vector2.new(0, 0.5),
-    Position = UDim2.new(0, 20, 0.5, 0),
-    Size = UDim2.fromOffset(58, 58),
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.new(0, 55, 0.5, 0),
+    Size = UDim2.fromOffset(68, 68),
     BackgroundColor3 = COLORS.Background,
     BorderSizePixel = 0,
     Text = "",
@@ -888,15 +986,12 @@ miniButton = make("TextButton", {
     AutoButtonColor = false,
     ZIndex = 100,
 }, screenGui)
-addCorner(miniButton, 16)
-addStroke(miniButton, COLORS.Gold, 0, 2)
+addCorner(miniButton, 18)
+addStroke(miniButton, COLORS.GoldBright, 0, 2)
+addStroke(miniButton, COLORS.RubyBright, 0.58, 4)
 addGradient(miniButton, Color3.fromRGB(59, 23, 36), COLORS.Background, 45)
-createText(miniButton, "♛", UDim2.new(0, 0, 0, 5), UDim2.new(1, 0, 0, 22), {
-    color = COLORS.GoldBright, textSize = 16, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center, zIndex = 102,
-})
-createText(miniButton, "PD", UDim2.new(0, 0, 0, 23), UDim2.new(1, 0, 0, 25), {
-    color = COLORS.Text, textSize = 18, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center, zIndex = 102,
-})
+addLogoImage(miniButton, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), 102)
+
 local miniScale = make("UIScale", { Scale = 0 }, miniButton)
 
 -- Intro loading overlay, centered on the panel.
@@ -910,9 +1005,24 @@ loadingOverlay = make("Frame", {
 addGradient(loadingOverlay, Color3.fromRGB(31, 10, 22), COLORS.Background, 90)
 
 local loadingLogo = createLogo(loadingOverlay, UDim2.new(0.5, -39, 0.5, -112), UDim2.fromOffset(78, 78), 202)
-local spinner = createText(loadingOverlay, "✦", UDim2.new(0.5, -28, 0.5, -25), UDim2.fromOffset(56, 56), {
-    color = COLORS.GoldBright, textSize = 39, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center, zIndex = 205,
-})
+local spinner = make("Frame", {
+    Name = "LoadingRing",
+    Position = UDim2.new(0.5, -27, 0.5, -25),
+    Size = UDim2.fromOffset(54, 54),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ZIndex = 205,
+}, loadingOverlay)
+addCorner(spinner, 27)
+addStroke(spinner, COLORS.GoldBright, 0.08, 3)
+local spinnerDot = make("Frame", {
+    Position = UDim2.new(0.5, -4, 0, -2),
+    Size = UDim2.fromOffset(8, 8),
+    BackgroundColor3 = COLORS.RubyBright,
+    BorderSizePixel = 0,
+    ZIndex = 206,
+}, spinner)
+addCorner(spinnerDot, 4)
 local loadingTitle = createText(loadingOverlay, "PLAYER DETECTOR", UDim2.new(0.5, -190, 0.5, 42), UDim2.fromOffset(380, 30), {
     color = COLORS.GoldBright, textSize = 18, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Center, zIndex = 205,
 })
@@ -1243,32 +1353,68 @@ local function refreshPlayerList()
     for index, entry in ipairs(sorted) do
         local color = getStateColor(entry)
         local row = make("Frame", {
-            Size = UDim2.new(1, -6, 0, 43),
+            Size = UDim2.new(1, -6, 0, 53),
             BackgroundColor3 = COLORS.Panel2,
             BorderSizePixel = 0,
             LayoutOrder = index,
             ZIndex = 16,
         }, playerScroll)
-        addCorner(row, 7)
+        addCorner(row, 9)
+        addStroke(row, COLORS.Border, 0.72, 1)
+
         make("Frame", {
-            Position = UDim2.fromOffset(0, 7),
-            Size = UDim2.fromOffset(3, 29),
+            Position = UDim2.fromOffset(0, 8),
+            Size = UDim2.fromOffset(3, 37),
             BackgroundColor3 = color,
             BorderSizePixel = 0,
             ZIndex = 17,
         }, row)
-        createText(row, entry.player.DisplayName .. "  (@" .. entry.player.Name .. ")", UDim2.fromOffset(11, 4), UDim2.new(0.55, -12, 0, 17), {
-            color = COLORS.Text, textSize = 9, font = Enum.Font.GothamBold, truncate = true, zIndex = 17,
+
+        local playerAvatar = make("ImageLabel", {
+            Name = "PlayerAvatar",
+            Position = UDim2.fromOffset(10, 7),
+            Size = UDim2.fromOffset(39, 39),
+            BackgroundColor3 = COLORS.Panel3,
+            BorderSizePixel = 0,
+            Image = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(entry.player.UserId) .. "&w=100&h=100",
+            ScaleType = Enum.ScaleType.Crop,
+            ZIndex = 17,
+        }, row)
+        addCorner(playerAvatar, 20)
+        addStroke(playerAvatar, COLORS.Gold, 0.55, 1)
+
+        createText(row, entry.player.DisplayName, UDim2.fromOffset(59, 5), UDim2.new(0.48, -60, 0, 19), {
+            color = COLORS.Text, textSize = 11, font = Enum.Font.GothamBold, truncate = true, zIndex = 17,
         })
-        createText(row, getReasons(entry), UDim2.fromOffset(11, 22), UDim2.new(0.68, -12, 0, 15), {
-            color = COLORS.Muted, textSize = 7, truncate = true, zIndex = 17,
+        createText(row, "@" .. entry.player.Name .. "  •  " .. getReasons(entry), UDim2.fromOffset(59, 26), UDim2.new(0.62, -60, 0, 17), {
+            color = COLORS.Muted, textSize = 9, truncate = true, zIndex = 17,
         })
-        createText(row, getState(entry), UDim2.new(1, -151, 0, 0), UDim2.fromOffset(112, 43), {
-            color = color, textSize = 8, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Right, truncate = true, zIndex = 17,
+
+        local statusPill = make("Frame", {
+            AnchorPoint = Vector2.new(1, 0.5),
+            Position = UDim2.new(1, -43, 0.5, 0),
+            Size = UDim2.fromOffset(112, 27),
+            BackgroundColor3 = Color3.fromRGB(27, 35, 30),
+            BorderSizePixel = 0,
+            ZIndex = 17,
+        }, row)
+        addCorner(statusPill, 14)
+        local statusDot = make("Frame", {
+            Position = UDim2.fromOffset(9, 10),
+            Size = UDim2.fromOffset(7, 7),
+            BackgroundColor3 = color,
+            BorderSizePixel = 0,
+            ZIndex = 18,
+        }, statusPill)
+        addCorner(statusDot, 4)
+        createText(statusPill, getState(entry), UDim2.fromOffset(22, 0), UDim2.new(1, -27, 1, 0), {
+            color = color, textSize = 8, font = Enum.Font.GothamBlack, truncate = true, zIndex = 18,
         })
-        createText(row, tostring(entry.score), UDim2.new(1, -34, 0, 0), UDim2.fromOffset(25, 43), {
+
+        createText(row, tostring(entry.score), UDim2.new(1, -32, 0, 0), UDim2.fromOffset(24, 53), {
             color = color, textSize = 10, font = Enum.Font.GothamBlack, align = Enum.TextXAlignment.Right, zIndex = 17,
         })
+    end
     end
 end
 
@@ -1560,7 +1706,64 @@ local function restore()
 end
 
 connect(minimizeButton.Activated, minimize)
-connect(miniButton.Activated, restore)
+
+local miniDragging = false
+local miniWasDragged = false
+local miniDragInput = nil
+local miniDragStart = nil
+local miniStartCenter = nil
+
+connect(miniButton.InputBegan, function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        miniDragging = true
+        miniWasDragged = false
+        miniDragInput = input
+        miniDragStart = input.Position
+        miniStartCenter = Vector2.new(
+            miniButton.AbsolutePosition.X + miniButton.AbsoluteSize.X / 2,
+            miniButton.AbsolutePosition.Y + miniButton.AbsoluteSize.Y / 2
+        )
+    end
+end)
+
+connect(UserInputService.InputChanged, function(input)
+    if not miniDragging or not miniDragStart or not miniStartCenter then
+        return
+    end
+
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input == miniDragInput then
+        local delta = input.Position - miniDragStart
+        if delta.Magnitude > 5 then
+            miniWasDragged = true
+        end
+
+        if miniWasDragged then
+            local viewport = screenGui.AbsoluteSize
+            local halfW = miniButton.AbsoluteSize.X / 2
+            local halfH = miniButton.AbsoluteSize.Y / 2
+            local centerX = math.clamp(miniStartCenter.X + delta.X, halfW + 4, viewport.X - halfW - 4)
+            local centerY = math.clamp(miniStartCenter.Y + delta.Y, halfH + 4, viewport.Y - halfH - 4)
+            miniButton.Position = UDim2.fromOffset(centerX, centerY)
+        end
+    end
+end)
+
+connect(UserInputService.InputEnded, function(input)
+    if miniDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input == miniDragInput) then
+        miniDragging = false
+        miniDragInput = nil
+        task.delay(0.22, function()
+            miniWasDragged = false
+        end)
+    end
+end)
+
+connect(miniButton.Activated, function()
+    if miniWasDragged then
+        return
+    end
+    restore()
+end)
 
 local function cleanup()
     if not running then return end
@@ -1594,6 +1797,29 @@ refreshLogList()
 setPage("PLAYERS")
 addLog(TITLE .. " v" .. VERSION .. " iniciado.", "INFO")
 refreshLogList()
+
+-- Load the PNG into the executor asset cache where supported.
+-- The built-in PD fallback stays visible if custom asset APIs are unavailable.
+task.spawn(function()
+    local asset = loadLogoAsset()
+    if not running or not asset then
+        addLog("Imagem da logo indisponível neste executor; usando emblema alternativo.", "MessageWarning")
+        return
+    end
+
+    logoAssetId = asset
+    for _, target in ipairs(logoTargets) do
+        if target.image and target.image.Parent then
+            target.image.Image = asset
+            target.image.Visible = true
+        end
+        if target.fallback and target.fallback.Parent then
+            target.fallback.Visible = false
+        end
+    end
+    addLog("Logo oficial Player Detector carregada.", "INFO")
+end)
+
 
 -- Loading reveal: show a centered animated intro, then fade into the dashboard.
 task.spawn(function()
